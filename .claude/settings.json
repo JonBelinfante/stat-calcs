@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --mirror:*)",
+      "Bash(git push --tags:*)",
+      "Bash(git push --no-verify:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh secret set:*)",
+      "Bash(sudo:*)",
+      "Read(~/.ssh/stat-calcs-owner)",
+      "Read(~/sourceCode/stat-calcs-model/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3.13 -E -s -B \"$CLAUDE_PROJECT_DIR/scripts/guard_command.py\" || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}

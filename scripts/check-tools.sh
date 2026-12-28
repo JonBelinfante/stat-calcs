@@ -33,6 +33,7 @@ readonly -a REQUIRED_TOOLS=(
 source "${SCRIPT_DIR}runtime.sh"
 source "${SCRIPT_DIR}standards.sh"
 source "${SCRIPT_DIR}toollist.sh"
+source "${SCRIPT_DIR}checkers.sh"
 
 # Print how to run this script.
 usage() {
@@ -213,18 +214,17 @@ match_standards() {
   local dsc="${1:?directory required}"
   local listing
   local row
+  local rows
   local -a fields=()
 
   log INFO 'checking the standards plugins'
   listing="$(standards::plugins)" || listing=''
-  for row in \
-    'python 1.1.0 eaa5c3b7d330fea2fde543739ca5eae36a562c7bac44e252f0813700b1a36014' \
-    'bash 1.2.0 cf6ee3a822232b5f069886c5be475af1a9f4663cdd88c19620ad5c672d031012' \
-    'markdown 0.4.0 02eab53b7865d0172a7d5f1b5a674fcdf8f342b62e498ed10bdc2f84956c92ab'; do
+  rows="$(checkers::list)"
+  while IFS= read -r row; do
     read -r -a fields <<< "${row}"
-    match_plugin "${listing}" "${fields[@]}"
+    match_plugin "${listing}" "${fields[@]:0:3}"
     match_checksum "${dsc}/${fields[0]}/dist/${fields[0]}check.pyz" "${fields[2]}"
-  done
+  done <<< "${rows}"
 }
 
 # Run every check, printing one line for each difference and nothing else.

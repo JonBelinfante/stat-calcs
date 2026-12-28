@@ -1,0 +1,35 @@
+# BLD-3 and LOC-7: the checks, repeated on a hosted macOS runner. The job name is what
+# branch protection requires, so do not rename it, filter it or give it a condition.
+name: Checks
+
+on:
+  push:
+    branches: [build]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: build-and-test
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      HOSTED_TOOLS: /Users/runner/hosted-tools
+      RELEASES: https://github.com/JonBelinfante/deterministic-standards-checker/releases
+      GITLEAKS: https://github.com/gitleaks/gitleaks/releases/download
+    steps:
+      - name: Check out with the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the tools
+        run: brew install bash && bash scripts/install-hosted-tools.sh
+      - name: Build and check
+        run: bash scripts/build.sh
+      - name: Show the logs of a failure
+        if: failure()
+        run: tail -n 80 target/build-logs/*.log

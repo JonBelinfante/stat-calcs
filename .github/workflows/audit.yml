@@ -1,0 +1,30 @@
+# DEP-4: audit the dependencies on a schedule. GitHub runs a schedule only from the
+# default branch, so this starts once the pull request is merged.
+name: Scheduled audit
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scheduled-audit:
+    name: scheduled-audit
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HOSTED_TOOLS: /Users/runner/hosted-tools
+      RELEASES: https://github.com/JonBelinfante/deterministic-standards-checker/releases
+      GITLEAKS: https://github.com/gitleaks/gitleaks/releases/download
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the tools
+        run: brew install bash && bash scripts/install-hosted-tools.sh --audit-only
+      - name: Audit
+        run: bash scripts/check-dependencies.sh --audit-only

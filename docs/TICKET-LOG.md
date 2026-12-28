@@ -14,3 +14,7 @@ Each change of ticket state. Times are UTC.
 | AS-03 | In progress | Checking | 2026-12-28T16:12:03.627Z | Checks started | |
 | AS-03 | Checking | In progress | 2026-12-28T16:27:51.463Z | `test-checks.sh` failed on the committed tree; unpushed commit 8a4c268 amended | A planted scenario needed uncommitted changes to commit. |
 | AS-03 | In progress | Checking | 2026-12-28T16:33:27.958Z | Checks started | |
+| AS-03 | Checking | Done | 2026-12-28T16:58:30.697Z | Build and planted breaches rerun on the clean tree by the orchestrator; DEP-4, MUT-3 and QUA-4 partly met (DEV-7) | Commit 9dd8b75; 2 attempts; 171990 tokens; low effort. |
+| AS-04 | To do | In progress | 2026-12-28T16:58:41.000Z | Work started | Time the context pack was written. |
+| AS-04 | In progress | Checking | 2026-12-28T17:15:25.380Z | Checks started | |
+| AS-04 | Checking | Blocked | 2026-12-28T17:16:11.050Z | Jon must add branch protection to `main`; the settings are in `docs/HANDOVER.md` | Then confirm the rule, and that the `Checks` job passed on GitHub. A merge by the builder is blocked in the guard's tests; it was not tried on GitHub. |

@@ -15,7 +15,10 @@ shopt -s inherit_errexit
 export LC_COLLATE=C
 
 # Environment: PATH is required. RUN_LOG_DIR defaults to the temporary directory.
+# HOSTED_TOOLS is set only on a GitHub runner (LOC-7); it is refused anywhere else.
 readonly PATH="${PATH:-}"
+readonly GITHUB_ACTIONS="${GITHUB_ACTIONS:-false}"
+readonly HOSTED_TOOLS="${HOSTED_TOOLS:-none}"
 
 readonly SCRIPT_NAME="${0##*/}"
 readonly SCRIPT_DIR="${0%"${SCRIPT_NAME}"}"
@@ -32,8 +35,8 @@ usage() {
   cat <<'USAGE'
 Usage: build.sh [-h | --help] [--mutants-since REV]
 
-Run, in order: set-up check, standards checks, secret scan, dependency audit and
-licences, complexity, format, lint, build, tests, coverage, mutation tests and
+Run, in order: set-up check, standards checks, secret scan, command guard and Git
+hook tests, dependency audit and licences, complexity, format, lint, build, tests, coverage, mutation tests and
 documentation. Stop at the first failure. Full logs are in target/build-logs.
 
 Options:
@@ -41,7 +44,9 @@ Options:
                        commit); without it every mutant is tested (for a push)
 
 Environment:
-  RUN_LOG_DIR  directory for this run's log file (default: temporary directory)
+  RUN_LOG_DIR   directory for this run's log file (default: temporary directory)
+  HOSTED_TOOLS  in GitHub Actions only (LOC-7): check what the runner installed
+                instead of the whole set-up, with the checkers in this folder
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
 USAGE
@@ -51,6 +56,9 @@ USAGE
 check_environment() {
   if [[ -z "${PATH}" ]]; then
     die 2 'PATH must be set'
+  fi
+  if [[ "${HOSTED_TOOLS}" != 'none' && "${GITHUB_ACTIONS}" != 'true' ]]; then
+    die 2 'HOSTED_TOOLS is for GitHub Actions only'
   fi
 }
 
@@ -117,6 +125,21 @@ run_cargo_steps() {
   printf 'PASS  build\n'
 }
 
+# Run the steps that need no Rust: set-up, standards, secrets, guard and hooks.
+run_first_steps() {
+  local set_up='scripts/check-tools.sh'
+
+  log INFO 'running the first steps'
+  if [[ "${HOSTED_TOOLS}" != 'none' ]]; then
+    set_up='scripts/check-hosted-tools.sh'
+  fi
+  run_step set-up "${BASH}" "${set_up}"
+  run_step standards "${BASH}" scripts/check-standards.sh
+  run_step secrets "${BASH}" scripts/check-secrets.sh
+  run_step guard python3.13 -E -s -B scripts/check_guard.py
+  run_step hooks "${BASH}" scripts/test-hooks.sh
+}
+
 # Run every step in order, with the pinned toolchain whatever else is on PATH.
 run_steps() {
   local since="${1?commit or nothing required}"
@@ -130,9 +153,7 @@ run_steps() {
   text="$(< rust-toolchain.toml)"
   [[ "${text}" =~ ${CHANNEL_PATTERN} ]] || die 2 'rust-toolchain.toml pins no version'
   channel="${BASH_REMATCH[1]}"
-  run_step set-up "${BASH}" scripts/check-tools.sh
-  run_step standards "${BASH}" scripts/check-standards.sh
-  run_step secrets "${BASH}" scripts/check-secrets.sh
+  run_first_steps
   tools="$(print_toolchain_dir "${channel}")"
   # These could swap the compiler or switch lints off.
   for name in RUSTC RUSTDOC RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CARGO_ENCODED_RUSTDOCFLAGS \

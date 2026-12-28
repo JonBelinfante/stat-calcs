@@ -13,6 +13,10 @@ fi
 
 shopt -s inherit_errexit
 
+# Environment: HOSTED_TOOLS, a folder of checker files, is set only on a GitHub
+# runner, where there are no plugins. check-hosted-tools.sh checks those files.
+readonly HOSTED_TOOLS="${HOSTED_TOOLS:-none}"
+
 readonly SCRIPT_NAME="${0##*/}"
 readonly SCRIPT_DIR="${0%"${SCRIPT_NAME}"}"
 readonly PROJECT_DIR="${SCRIPT_DIR}.."
@@ -31,7 +35,8 @@ Run the plugins' checkers over every Python, bash and Markdown file that git
 tracks or would add. Any checker exit code other than 0 fails the run.
 
 Environment:
-  RUN_LOG_DIR  directory for this run's log file (default: temporary directory)
+  RUN_LOG_DIR   directory for this run's log file (default: temporary directory)
+  HOSTED_TOOLS  folder of checker files to run where there are no plugins
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
 USAGE
@@ -60,6 +65,13 @@ list_files() {
   git -C "${PROJECT_DIR}" -c core.quotePath=false ls-files --cached --others --exclude-standard
 }
 
+# Print the installed plugins, or nothing where the checkers come from a folder.
+print_listing() {
+  if [[ "${HOSTED_TOOLS}" == 'none' ]]; then
+    standards::plugins
+  fi
+}
+
 # Run one language's checker over its files; fail on any exit code other than 0.
 run_checker() {
   local listing="${1?listing required}"
@@ -68,6 +80,7 @@ run_checker() {
   local -a fields=()
 
   local -a files=("${@:3}")
+  local checker="${HOSTED_TOOLS}/${language}check.pyz"
 
   log INFO "checking ${language}"
   if (( ${#files[@]} == 0 )); then
@@ -75,10 +88,13 @@ run_checker() {
     return 0
   fi
   printf '%s: %d files\n' "${language}" "${#files[@]}"
-  entry="$(standards::entry "${listing}" "${language}-standard@${language}check")"
-  [[ -n "${entry}" ]] || die 1 "plugin ${language}-standard is not installed"
-  IFS='|' read -r -a fields <<< "${entry}"
-  python3.13 -I "${fields[3]}/bin/${language}check.pyz" check --root . "${files[@]}"
+  if [[ "${HOSTED_TOOLS}" == 'none' ]]; then
+    entry="$(standards::entry "${listing}" "${language}-standard@${language}check")"
+    [[ -n "${entry}" ]] || die 1 "plugin ${language}-standard is not installed"
+    IFS='|' read -r -a fields <<< "${entry}"
+    checker="${fields[3]}/bin/${language}check.pyz"
+  fi
+  python3.13 -I "${checker}" check --root . "${files[@]}"
 }
 
 # Run all three checkers, so that one run reports every language.
@@ -115,7 +131,7 @@ run_checkers() {
         ;;
     esac
   done <<< "${names}"
-  listing="$(standards::plugins)"
+  listing="$(print_listing)"
   run_checker "${listing}" python "${python_files[@]}" || failed=1
   run_checker "${listing}" bash "${bash_files[@]}" || failed=1
   run_checker "${listing}" markdown "${markdown_files[@]}" || failed=1
