@@ -176,7 +176,14 @@ The last command must report a good signature. Run these yourself, outside Claud
 
 ## Step 7: Prepare GitHub
 
-In `claude`, run `/install-github-app` and select `stat-calcs`. It sets up Claude's access for the final review (DEP-10).
+In the Terminal app, not the VS Code panel, start Claude Code:
+
+```bash
+cd ~/sourceCode/stat-calcs
+claude
+```
+
+Then run `/install-github-app` and select `stat-calcs`. It sets up Claude's access for the final review (DEP-10). If it opens a pull request that adds workflow files, merge it, then run `git pull`.
 
 In the repository settings:
 
