@@ -38,6 +38,7 @@ print(json.dumps(plugins))
 
 source "${SCRIPT_DIR}runtime.sh"
 source "${SCRIPT_DIR}scratch.sh"
+source "${SCRIPT_DIR}breaches.sh"
 
 # Print how to run this script.
 usage() {
@@ -94,6 +95,7 @@ plant_escapes() {
   local head=$'\n/// Planted breach.\n///\n/// # Panics\n/// Always.\n#[must_use]\n'
   local tests=$'\n#[cfg(test)]\nmod tests {\n'
   local helper=$'    fn exempt(value: Option<u8>, other: Result<u8, u8>) {\n'
+  local panics=$'    #[test]\n    #[should_panic(expected = "planted")]\n    fn stops() {\n'
   local manifest="${work}/copy/crates/stats-core/Cargo.toml"
   local text
 
@@ -108,9 +110,11 @@ plant_escapes() {
   scratch::expect "${work}" fail 'used `unwrap()`'
   scratch::copy "${work}" "${PROJECT_DIR}"
   {
-    printf '%s%s        if value.unwrap() > other.expect("ok") {\n' "${tests}" "${helper}"
-    printf '            let code = 1;\n            panic!("{code}");\n        }\n    }\n\n'
-    printf '    #[test]\n    fn run() {\n        exempt(Some(1), Ok(1));\n    }\n}\n'
+    # Every region runs, so that coverage stays at 100% (QUA-1).
+    printf '%s%s' "${tests}" "${helper}"
+    printf '        assert_eq!(value.unwrap(), other.expect("ok"));\n    }\n\n'
+    printf '    #[test]\n    fn run() {\n        exempt(Some(1), Ok(1));\n    }\n\n'
+    printf '%s        panic!("planted");\n    }\n}\n' "${panics}"
   } >> "${work}/copy/${LIBRARY}"
   scratch::expect "${work}" pass 'PASS  build'
 }
@@ -250,6 +254,7 @@ run_scenarios() {
   plant_checksum "${work}"
   plant_plugins "${work}"
   plant_missing_tool "${work}"
+  breaches::all "${work}" "${PROJECT_DIR}"
   printf 'PASS  every planted breach stopped the build\n'
 }
 

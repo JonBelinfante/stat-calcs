@@ -1,0 +1,12 @@
+# Secret scan rules (OSS-3): the gitleaks defaults, which find private keys, and certificates.
+# The pattern is written so that this file does not match it.
+
+title = "stat-calcs"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "certificate"
+description = "A certificate"
+regex = '''-----BEGIN[A-Z0-9 ]*CERTIFICATE-----'''

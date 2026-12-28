@@ -8,11 +8,11 @@ There is no `DESIGN.md` yet, so the design element is the file that meets the re
 
 | ID | Design element | Test or proof | Latest result |
 | --- | --- | --- | --- |
-| BLD-1 | Git remote on GitHub; Cargo workspace; `scripts/build.sh` | `scripts/build.sh` | Partly met (AS-02): one command checks the set-up and the standards, then formats, lints, builds, tests and documents. There is nothing to prove or validate yet. |
+| BLD-1 | Git remote on GitHub; Cargo workspace; `scripts/build.sh` | `scripts/build.sh` | Partly met (AS-03): one command checks the set-up, the standards, secrets, dependencies and complexity, then formats, lints, builds, tests, measures coverage, tests mutants and documents. There is nothing to prove or validate yet. |
 | DEP-3 | `Cargo.lock`, `rust-toolchain.toml` (1.101.0) | `cargo build --locked` | Met (AS-01) |
 | PRJ-1 | Root `Cargo.toml`, `crates/stats-core`, `crates/stats-server` | `cargo build --locked`; inspection of the manifests | Met for versions and lints (AS-01). There are no dependencies to declare yet. |
 | PRJ-2 | `src/lib.rs` in each crate; thin `src/main.rs` in `stats-server` | Inspection | Met (AS-01): the crates hold no logic yet. |
-| PRJ-3 | Crate layout | None: there are no tests, benchmarks or examples yet | Not yet exercised |
+| PRJ-3 | Crate layout | `cargo test` | One integration test, in `crates/stats-server/tests` (AS-03). There are no benchmarks or examples yet. |
 | PRJ-4 | Crate documentation; `missing_docs` denied | `cargo doc --locked --no-deps` with `-D warnings` | Met (AS-01) for the crate documentation. There are no public items or examples yet. |
 | PRJ-5 | `rustfmt.toml`, `clippy.toml`, `rust-toolchain.toml`; edition 2024 | `cargo fmt --check`, `cargo clippy` | Files and edition met (AS-01). There is no public API to hold to the API Guidelines yet. |
 | SET-1 | `SETUP.md`, `START.md` | Signed tag `setup-complete` | Met: the tag verifies and its report ends `RESULT PASS` (checked in AS-01). The report was not rerun. |
@@ -28,6 +28,14 @@ There is no `DESIGN.md` yet, so the design element is the file that meets the re
 | BLD-5 | `config/tools.yaml`, `rust-toolchain.toml` | `scripts/check-tools.sh` | Versions recorded and checked (AS-02). The ticket that closes it is AS-09. |
 | SCR-6 | Version guard in each script; `bash` in `config/tools.yaml` | `scripts/check-tools.sh` | Met (AS-02) with Bash 5.3.20. |
 | TOK-4 | `scripts/build.sh` | Output seen in `scripts/test-checks.sh` | Met for the build (AS-02): a line for each step, or the first failure lines, with full logs in `target/build-logs`. |
+| QUA-1 | `scripts/check-coverage.sh` | `scripts/test-checks.sh` plants an untested function and a branch with one side tested | Met (AS-03): 100% of the lines, regions and functions there are, which is `main` alone (`cargo llvm-cov` leaves `tests/` out); the plants failed, as does a `coverage(off)` attribute. The two library crates have no code to measure. Branches are reported from `nightly-2026-11-25` (DEV-6). |
+| QUA-4 | `scripts/check-complexity.sh` | `scripts/test-checks.sh` plants a function of complexity 9 | Met (AS-03) for Rust and Python. `lizard` does not read Bash, so the scripts' functions are not measured (DEV-7). |
+| DEP-4 | `scripts/check-dependencies.sh` | `scripts/test-checks.sh` adds a vulnerable package to the lock file | Partly met (AS-03): it runs on every build and the plant failed. The scheduled run comes with GitHub Actions (AS-04). There are no external dependencies yet. |
+| OSS-2 | `deny.toml`, `scripts/check-dependencies.sh` | `scripts/test-checks.sh` adds a dependency under GPL-3.0 | Met (AS-03): the plant failed. MIT and Apache-2.0 are allowed. |
+| OSS-3 | `scripts/check-secrets.sh`, `config/gitleaks.toml` | `scripts/test-checks.sh` plants a key, a certificate, a `.p12` file and a key that is only in the history | Met (AS-03): each failed, and the repository's files and history are clean. A scanner finds only what its rules describe. |
+| MUT-1 | `scripts/check-mutants.sh`, over the whole workspace | `scripts/test-checks.sh` plants a weak test in each crate | Met (AS-03) for what exists. The validator, translator, cache and scheduler are not written yet. There are no mutants in the repository's code yet. |
+| MUT-2 | `scripts/check-mutants.sh` | `scripts/test-checks.sh` plants a surviving mutant and one that never ends | Met (AS-03): both failed. No exclusion is allowed: the configuration file is ignored and skip attributes are rejected. |
+| MUT-3 | `scripts/build.sh`, with `--mutants-since` for changed code | `scripts/test-checks.sh`: changed code before and after its commit | Partly met (AS-03): both ways of running work. The commit hook and push that call them come with AS-04. |
 
 ## Tool versions observed in AS-01
 

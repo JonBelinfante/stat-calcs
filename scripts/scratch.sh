@@ -19,20 +19,34 @@ scratch::copy() {
 }
 
 # Run the copied build and require the given result, with the text that explains it.
+# Words before -- are environment settings; words after it are build options.
 scratch::expect() {
   local work="${1:?directory required}"
   local wanted="${2:?pass or fail required}"
   local text="${3:?text required}"
-  local -a settings=("${@:4}")
+  local -a settings=()
+  local -a options=()
+  local word
+  local after='false'
   local found='pass'
   local output
   local file
   local aeneas
   local -a build=()
 
+  for word in "${@:4}"; do
+    if [[ "${word}" == '--' ]]; then
+      after='true'
+    elif [[ "${after}" == 'true' ]]; then
+      options+=("${word}")
+    else
+      settings+=("${word}")
+    fi
+  done
   log INFO "expecting ${wanted}: ${text}"
   aeneas="$(< "${work}/aeneas-path")"
   build=(env "AENEAS_PATH=${aeneas}" "${settings[@]}" "${BASH}" "${work}/copy/scripts/build.sh")
+  build+=("${options[@]}")
   output="$("${build[@]}" 2>&1)" || found='fail'
   shopt -s nullglob
   for file in "${work}/copy/target/build-logs/"*.log; do
