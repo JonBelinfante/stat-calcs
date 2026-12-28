@@ -2,13 +2,23 @@
 
 Short state for the next ticket (TOK-1).
 
-## After AS-04
+## After AS-09
 
-- The workspace has `crates/stats-core` (no dependencies) and `crates/stats-server` (library and thin binary). Neither has behaviour yet. The only test runs the server binary.
+- The workspace has `crates/stats-core` (no dependencies) and `crates/stats-server` (library and thin binary). The core has one proven function, `rounding::divide_half_even` (ACC-2); the server has no behaviour yet.
 - Lints are in the root `Cargo.toml`; test exemptions are in `clippy.toml`. A new crate needs `[lints] workspace = true`. The build also forbids `unsafe`, `unwrap`, `expect` and `panic!` outside tests on the command line, so no `allow` attribute can switch them off. A third-party macro that emits its own `allow` for one of them (`tokio::main` may) would clash with this.
 - Rust is pinned to 1.101.0. Tool versions are in `config/tools.yaml`.
 - AS-04 is Blocked until Jon protects `main`. See below.
 - The review checklist is `docs/REVIEW-CHECKLIST.md` (REV-7).
+
+## Proofs
+
+- `scripts/check-proofs.sh` translates the core, compares it with `proofs/StatsCore/Translated.lean`, builds the proofs and audits them. `DESIGN.md` says how and why.
+- After any change to the core's source, even a comment, run `bash scripts/check-proofs.sh --update`, then fix the proofs and commit both.
+- Each file under `proofs/StatsCore` is built and audited, imported or not. A warning is an error. Give each theorem a plain English statement above it (REV-6), and name its requirement.
+- `bash scripts/check-proofs.sh` alone takes about 20 seconds once `target/proof-cache` exists, and about 3 minutes without it. `cargo clean` deletes the cache; it is 2.3 GB, and the disk is nearly full (about 12 GB free on 28 December).
+- To try a proof quickly, edit the copy in `target/proofs/project` and run `ELAN_TOOLCHAIN="$(< lean-toolchain)" CI=true lake build` there, then copy it back. The next check deletes that folder.
+- Never run `lake` or `elan` from another folder without naming the toolchain: elan downloads its default.
+- AS-10: `step*` handled the function's branches and `omega` the arithmetic. `proofs/StatsCore/Rounding.lean` is a worked example.
 
 ## Hooks and the command guard
 
@@ -39,6 +49,7 @@ The Git hooks also apply to you in this clone. To sign and push a tag, or to com
 
 - `.github/workflows/checks.yml` runs `scripts/build.sh` on a `macos-26` runner for pushes to `build` and pull requests to `main`. The job is `build-and-test`.
 - The runner cannot repeat the whole set-up check (DEV-8). Lines starting `note  hosted:` say what was left out.
+- It runs the proofs with the released Aeneas and Charon of the pinned commits (DEV-10). Changing `aeneas-commit` means changing the release tag and checksum in `scripts/install-hosted-tools.sh`. The first run with proofs has not been watched yet.
 - `.github/workflows/audit.yml` audits dependencies daily. GitHub runs a schedule only from the default branch, so it starts after the merge.
 
 ## Commands
@@ -49,7 +60,7 @@ One command checks everything that exists so far, and stops at the first failure
 bash scripts/build.sh
 ```
 
-Its steps are the set-up check, standards, secrets, guard, hooks, dependencies, complexity, format, lint, build, test, coverage, mutants and docs, each a script or command named in `scripts/build.sh`. Lines starting `note` say what a check had nothing to look at. Full logs are in `target/build-logs`. It needs the network to fetch the advisory database.
+Its steps are the set-up check, standards, secrets, guard, hooks, dependencies, complexity, format, lint, build, test, coverage, mutants, proofs and docs, each a script or command named in `scripts/build.sh`. Lines starting `note` say what a check had nothing to look at. Full logs are in `target/build-logs`. It needs the network to fetch the advisory database.
 
 It tests every mutant, as a push must. For a commit, test only the changed code:
 
@@ -73,5 +84,5 @@ It is not a step of the build, because it runs the build itself. The gate scenar
 - Tool versions are compared exactly. An update to any tool, including Claude Code's own automatic update, stops the build until Jon approves and the new version is recorded.
 - A Homebrew Rust is installed too. The build uses the pinned `rustup` toolchain whatever `PATH` says; a `cargo` command typed by hand may not.
 - BLD-1, SET-3 and DEP-7 are only partly met; see `TRACE.md`.
-- DEV-1 in `DEVIATIONS.md` is decided. DEV-2 to DEV-8 await Jon.
+- DEV-1 in `DEVIATIONS.md` is decided. DEV-2 to DEV-11 await Jon.
 - `deny.toml` allows MIT and Apache-2.0 only; a later dependency under another licence needs a stated reason. The licence files (OSS-1) and `CITATION.cff` (OSS-6) do not exist yet.

@@ -26,9 +26,11 @@ hook::run_checks() {
   log INFO "checking commit ${commit}"
   git clone --quiet --no-checkout -- "${repository}" "${tree}"
   git -C "${tree}" checkout --quiet --detach "${commit}"
-  # The set-up check looks for Aeneas beside the repository, not beside the clone.
+  # The set-up check looks for Aeneas beside the repository, not beside the clone, and
+  # the proofs use the repository's store of third-party Lean packages.
   # The runner's settings must not turn this Mac's full set-up check into the hosted one.
   build=(env -u GITHUB_ACTIONS -u HOSTED_TOOLS "AENEAS_PATH=${repository}/../aeneas")
+  build+=("PROOF_CACHE=${repository}/target/proof-cache")
   build+=("${BASH}" "${tree}/scripts/build.sh")
   if [[ -n "${since}" ]]; then
     build+=(--mutants-since "${since}")

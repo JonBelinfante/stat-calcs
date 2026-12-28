@@ -90,6 +90,7 @@ run_matches() {
     match_version "${name}" cargo "${name#cargo-}" --version
   done
   match_version lizard lizard --version
+  match_version elan elan --version
   match_version gitleaks gitleaks version
 }
 
@@ -99,7 +100,8 @@ compare_hosted() {
 
   log INFO 'comparing the hosted set-up'
   printf 'note  hosted: not checked here: Claude Code and its standards plugins\n'
-  printf 'note  hosted: not checked here: Aeneas, Charon, Lean, elan and opam\n'
+  printf 'note  hosted: not checked here: the built Aeneas and Charon checkouts, and opam\n'
+  printf 'note  hosted: Aeneas and Charon are the released binaries of the pinned commit\n'
   printf 'note  hosted: not checked here: Maxima, samply, mkcert, testssl, Prometheus, Grafana\n'
   printf 'note  hosted: versions not compared: git, gh, bash, python, rustup, stable, nightly\n'
   printf 'note  hosted: the tools are the runner and Homebrew ones; cargo-fuzz is not installed\n'

@@ -19,6 +19,10 @@ jobs:
       HOSTED_TOOLS: /Users/runner/hosted-tools
       RELEASES: https://github.com/JonBelinfante/deterministic-standards-checker/releases
       GITLEAKS: https://github.com/gitleaks/gitleaks/releases/download
+      # The install script requires these; the audit job installs no proof tools.
+      ELAN_RELEASES: https://github.com/leanprover/elan/releases/download
+      AENEAS_RELEASES: https://github.com/AeneasVerif/aeneas/releases/download
+      AENEAS_PATH: /Users/runner/hosted-tools/aeneas
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

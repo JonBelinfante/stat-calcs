@@ -1,0 +1,17 @@
+# The proofs of the calculation core (BLD-5). scripts/check-proofs.sh checks the pins here
+# against config/tools.yaml, builds in target/proofs and audits the result.
+name = "stats-proofs"
+defaultTargets = ["StatsCore"]
+
+[[require]]
+name = "aeneas"
+git = "https://github.com/AeneasVerif/aeneas.git"
+rev = "f06cd91e15348b9f52dd41a932ba96f5c3cfbb95"
+subDir = "backends/lean"
+
+# Every file under StatsCore is built, imported or not. A warning, such as the one for an
+# unfinished proof, stops the build.
+[[lean_lib]]
+name = "StatsCore"
+globs = ["StatsCore.+"]
+leanOptions = { warningAsError = true }

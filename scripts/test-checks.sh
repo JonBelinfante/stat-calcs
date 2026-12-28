@@ -39,6 +39,7 @@ print(json.dumps(plugins))
 source "${SCRIPT_DIR}runtime.sh"
 source "${SCRIPT_DIR}scratch.sh"
 source "${SCRIPT_DIR}breaches.sh"
+source "${SCRIPT_DIR}proof-breaches.sh"
 
 # Print how to run this script.
 usage() {

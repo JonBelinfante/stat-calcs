@@ -10,12 +10,30 @@ scratch::copy() {
   log INFO 'copying the repository'
   rm -rf -- "${work:?no directory}/copy"
   mkdir -p "${work}/copy"
-  # The copy is elsewhere, so note where Aeneas is beside the real repository.
+  # The copy is elsewhere, so note where Aeneas is beside the real repository, and where
+  # the repository keeps its third-party Lean packages.
   (
     cd -- "${project}/../aeneas"
     printf '%s' "${PWD}"
   ) > "${work}/aeneas-path"
+  (
+    cd -- "${project}"
+    printf '%s' "${PWD}/target/proof-cache"
+  ) > "${work}/cache-path"
   tar -C "${project}" --exclude=./target -cf - . | tar -C "${work}/copy" -xf -
+}
+
+# Print the logs of the steps the copied build ran.
+scratch::logs() {
+  local folder="${1:?log folder required}"
+  local file
+
+  shopt -s nullglob
+  for file in "${folder}/"*.log; do
+    if [[ -f "${file}" ]]; then
+      printf '\n%s' "$(< "${file}")"
+    fi
+  done
 }
 
 # Run the copied build and require the given result, with the text that explains it.
@@ -30,8 +48,8 @@ scratch::expect() {
   local after='false'
   local found='pass'
   local output
-  local file
   local aeneas
+  local cache
   local -a build=()
 
   for word in "${@:4}"; do
@@ -45,15 +63,12 @@ scratch::expect() {
   done
   log INFO "expecting ${wanted}: ${text}"
   aeneas="$(< "${work}/aeneas-path")"
-  build=(env "AENEAS_PATH=${aeneas}" "${settings[@]}" "${BASH}" "${work}/copy/scripts/build.sh")
+  cache="$(< "${work}/cache-path")"
+  build=(env "AENEAS_PATH=${aeneas}" "PROOF_CACHE=${cache}")
+  build+=("${settings[@]}" "${BASH}" "${work}/copy/scripts/build.sh")
   build+=("${options[@]}")
   output="$("${build[@]}" 2>&1)" || found='fail'
-  shopt -s nullglob
-  for file in "${work}/copy/target/build-logs/"*.log; do
-    if [[ -f "${file}" ]]; then
-      output+=$'\n'"$(< "${file}")"
-    fi
-  done
+  output+="$(scratch::logs "${work}/copy/target/build-logs")"
   if [[ "${found}" != "${wanted}" || "${output}" != *"${text}"* ]]; then
     printf '%s\n' "${output}"
     die 1 "expected ${wanted} with '${text}', got ${found}"

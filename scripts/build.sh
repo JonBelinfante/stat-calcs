@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # script-kind: executable
-# Purpose: Build and check everything with one command and give one result (BLD-1, QUA-2).
+# Purpose: Build, check and prove everything with one command (BLD-1, QUA-2).
 # Usage: build.sh [-h | --help] [--mutants-since REV]
 # Requires: cat grep mkdir rustup tail
 # Exit codes: 0 success, 1 failure, 2 usage or configuration error
@@ -36,8 +36,9 @@ usage() {
 Usage: build.sh [-h | --help] [--mutants-since REV]
 
 Run, in order: set-up check, standards checks, secret scan, command guard and Git
-hook tests, dependency audit and licences, complexity, format, lint, build, tests, coverage, mutation tests and
-documentation. Stop at the first failure. Full logs are in target/build-logs.
+hook tests, dependency audit and licences, complexity, format, lint, build, tests,
+coverage, mutation tests, proofs and documentation. Stop at the first failure. Full
+logs are in target/build-logs.
 
 Options:
   --mutants-since REV  test only mutants in code changed since REV (for a
@@ -47,6 +48,8 @@ Environment:
   RUN_LOG_DIR   directory for this run's log file (default: temporary directory)
   HOSTED_TOOLS  in GitHub Actions only (LOC-7): check what the runner installed
                 instead of the whole set-up, with the checkers in this folder
+  AENEAS_PATH, PROOF_CACHE  where the proofs step finds Aeneas and keeps the
+                third-party Lean packages (see check-proofs.sh --help)
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
 USAGE
@@ -121,6 +124,8 @@ run_cargo_steps() {
   run_step test "${cargo[@]}" test --workspace --locked
   run_step coverage "${pinned[@]}" "${BASH}" scripts/check-coverage.sh
   run_step mutants "${mutants[@]}"
+  # Not in the pinned environment: Charon runs its own Rust nightly.
+  run_step proofs "${BASH}" scripts/check-proofs.sh
   run_step docs "${cargo[@]}" doc --workspace --locked --no-deps
   printf 'PASS  build\n'
 }

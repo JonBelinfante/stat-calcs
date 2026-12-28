@@ -1,7 +1,7 @@
 # script-kind: library
 # Purpose: Plant breaches of the quality and security gates and require the build to stop.
 # Requires: base64 cargo grep head mkdir rm
-# Depends: scratch
+# Depends: proof_breaches scratch
 
 # Planted Rust, kept in pieces for the scenarios below.
 readonly BREACH_HEAD=$'\n/// Planted breach.\n#[must_use]\npub fn planted'
@@ -98,7 +98,8 @@ breaches::mutants() {
 breaches::changed() {
   local work="${1:?directory required}"
   local project="${2:?repository required}"
-  local source="${work}/copy/crates/stats-core/src"
+  # Not the core: new code there would also have to be translated before the build passed.
+  local source="${work}/copy/crates/stats-server/src"
 
   log INFO 'planting mutants in changed code'
   scratch::copy "${work}" "${project}"
@@ -192,4 +193,5 @@ breaches::all() {
   breaches::changed "${work}" "${project}"
   breaches::dependencies "${work}" "${project}"
   breaches::secrets "${work}" "${project}"
+  proof_breaches::all "${work}" "${project}"
 }

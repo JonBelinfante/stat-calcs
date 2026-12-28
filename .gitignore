@@ -3,3 +3,6 @@
 
 # Rust build output
 target/
+
+# Lake output, if lake is run by hand in the proofs folder
+proofs/.lake/

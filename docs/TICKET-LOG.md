@@ -18,3 +18,6 @@ Each change of ticket state. Times are UTC.
 | AS-04 | To do | In progress | 2026-12-28T16:58:41.000Z | Work started | Time the context pack was written. |
 | AS-04 | In progress | Checking | 2026-12-28T17:15:25.380Z | Checks started | |
 | AS-04 | Checking | Blocked | 2026-12-28T17:16:11.050Z | Jon must add branch protection to `main`; the settings are in `docs/HANDOVER.md` | Then confirm the rule, and that the `Checks` job passed on GitHub. A merge by the builder is blocked in the guard's tests; it was not tried on GitHub. |
+| AS-09 | To do | In progress | 2026-12-28T18:00:40.000Z | Work started | Time the context pack was written. |
+| AS-09 | In progress | Checking | 2026-12-28T18:51:19.668Z | Checks started | |
+| AS-09 | Checking | Done | 2026-12-28T19:10:43.815Z | Build and every planted breach passed on the uncommitted tree; hosted run with proofs not yet observed | 1 attempt. The proof step adds about 20 s, or 3 minutes with no cache. |

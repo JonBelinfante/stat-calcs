@@ -2,19 +2,19 @@
 
 Each requirement, the design element that meets it, its test or proof, and the latest result. A result says only what was observed (ART-11). Rows are added ticket by ticket.
 
-There is no `DESIGN.md` yet, so the design element is the file that meets the requirement.
+`DESIGN.md` holds only trial findings so far, so the design element is the file that meets the requirement.
 
 ## Requirements
 
 | ID | Design element | Test or proof | Latest result |
 | --- | --- | --- | --- |
-| BLD-1 | Git remote on GitHub; Cargo workspace; `scripts/build.sh` | `scripts/build.sh` | Partly met (AS-04): one command checks the set-up, the standards, secrets, the command guard, the Git hooks, dependencies and complexity, then formats, lints, builds, tests, measures coverage, tests mutants and documents. There is nothing to prove or validate yet. |
+| BLD-1 | Git remote on GitHub; Cargo workspace; `scripts/build.sh` | `scripts/build.sh` | Partly met (AS-09): one command checks the set-up, the standards, secrets, the command guard, the Git hooks, dependencies and complexity, then formats, lints, builds, tests, measures coverage, tests mutants, translates and proves, and documents. There is nothing to validate yet. |
 | DEP-3 | `Cargo.lock`, `rust-toolchain.toml` (1.101.0) | `cargo build --locked` | Met (AS-01) |
 | PRJ-1 | Root `Cargo.toml`, `crates/stats-core`, `crates/stats-server` | `cargo build --locked`; inspection of the manifests | Met for versions and lints (AS-01). There are no dependencies to declare yet. |
 | PRJ-2 | `src/lib.rs` in each crate; thin `src/main.rs` in `stats-server` | Inspection | Met (AS-01): the crates hold no logic yet. |
 | PRJ-3 | Crate layout | `cargo test` | One integration test, in `crates/stats-server/tests` (AS-03). There are no benchmarks or examples yet. |
-| PRJ-4 | Crate documentation; `missing_docs` denied | `cargo doc --locked --no-deps` with `-D warnings` | Met (AS-01) for the crate documentation. There are no public items or examples yet. |
-| PRJ-5 | `rustfmt.toml`, `clippy.toml`, `rust-toolchain.toml`; edition 2024 | `cargo fmt --check`, `cargo clippy` | Files and edition met (AS-01). There is no public API to hold to the API Guidelines yet. |
+| PRJ-4 | Crate documentation; `missing_docs` denied | `cargo doc --locked --no-deps` with `-D warnings`; `cargo test` runs the example | Met (AS-09) for what exists: one public function, with a runnable example. |
+| PRJ-5 | `rustfmt.toml`, `clippy.toml`, `rust-toolchain.toml`; edition 2024 | `cargo fmt --check`, `cargo clippy` | Files and edition met (AS-01). The one public function has not been reviewed against the API Guidelines. |
 | SET-1 | `SETUP.md`, `START.md` | Signed tag `setup-complete` | Met: the tag verifies and its report ends `RESULT PASS` (checked in AS-01). The report was not rerun. |
 | SET-2 | `SETUP.md` | Review during AS-01 | No correction needed by anything seen in AS-01. The steps were not rerun, and the file says it has not been run on a clean Mac. |
 | SET-3 | `scripts/verify-setup.sh`, `scripts/runtime.sh`, `NOTICE` | Signed tag `setup-complete` | Partly met: the script passed and Jon signed. `NOTICE` names `runtime.sh` as third-party and says Claude wrote `verify-setup.sh` (DEV-1). The locked record does not exist until AS-04a. |
@@ -25,21 +25,24 @@ There is no `DESIGN.md` yet, so the design element is the file that meets the re
 | DEP-7 | `scripts/check-standards.sh`, `scripts/pre-commit.sh` | `scripts/test-checks.sh` plants a bad file of each language | Partly met (AS-04): it blocks in the build command, which the commit hook runs. There is no full gate yet (LOC-4). |
 | DEP-8 | `SETUP.md` step 4 | `scripts/check-tools.sh` compares the built and installed checker files with the published checksums | Met (AS-02) as far as the files show: the checksums match. How the clone was made was not observed. |
 | DEP-9 | `config/tools.yaml`, `scripts/check-tools.sh` | `scripts/test-checks.sh`: tool missing, wrong version, entry removed | Met (AS-02) for the listed tools. The secret scanner is not yet named in `DESIGN.md` (DEV-3). |
-| BLD-5 | `config/tools.yaml`, `rust-toolchain.toml` | `scripts/check-tools.sh` | Versions recorded and checked (AS-02). The ticket that closes it is AS-09. |
+| BLD-5 | `config/tools.yaml`, `rust-toolchain.toml`, `proofs/lean-toolchain`, `proofs/lakefile.toml`, `proofs/lake-manifest.json`, `scripts/proof-pins.sh` | `scripts/check-tools.sh`; `scripts/check-proofs.sh`; `scripts/test-checks.sh` plants a wrong Lean pin | Met (AS-09): the Rust, Lean, Aeneas and Charon versions are pinned, and the build compares the proof project and the translators' reported commits with the record. |
 | SCR-6 | Version guard in each script; `bash` in `config/tools.yaml` | `scripts/check-tools.sh` | Met (AS-02) with Bash 5.3.20. |
 | TOK-4 | `scripts/build.sh` | Output seen in `scripts/test-checks.sh` | Met for the build (AS-02): a line for each step, or the first failure lines, with full logs in `target/build-logs`. |
-| QUA-1 | `scripts/check-coverage.sh` | `scripts/test-checks.sh` plants an untested function and a branch with one side tested | Met (AS-03): 100% of the lines, regions and functions there are, which is `main` alone (`cargo llvm-cov` leaves `tests/` out); the plants failed, as does a `coverage(off)` attribute. The two library crates have no code to measure. Branches are reported from `nightly-2026-11-25` (DEV-6). |
+| QUA-1 | `scripts/check-coverage.sh` | `scripts/test-checks.sh` plants an untested function and a branch with one side tested | Met (AS-09): 100% of 8 functions, their lines and regions, and no branch missed. The plants failed in AS-03, as did a `coverage(off)` attribute. Branches are reported from `nightly-2026-11-25` (DEV-6). |
 | QUA-4 | `scripts/check-complexity.sh` | `scripts/test-checks.sh` plants a function of complexity 9 | Met (AS-03) for Rust and Python. `lizard` does not read Bash, so the scripts' functions are not measured (DEV-7). |
 | DEP-4 | `scripts/check-dependencies.sh`, `.github/workflows/audit.yml` | `scripts/test-checks.sh` adds a vulnerable package to the lock file | Partly met (AS-04): it runs on every build and the plant failed. The scheduled run is written but has not run: GitHub starts it only after the merge. There are no external dependencies yet. |
 | OSS-2 | `deny.toml`, `scripts/check-dependencies.sh` | `scripts/test-checks.sh` adds a dependency under GPL-3.0 | Met (AS-03): the plant failed. MIT and Apache-2.0 are allowed. |
 | OSS-3 | `scripts/check-secrets.sh`, `config/gitleaks.toml` | `scripts/test-checks.sh` plants a key, a certificate, a `.p12` file and a key that is only in the history | Met (AS-03): each failed, and the repository's files and history are clean. A scanner finds only what its rules describe. |
-| MUT-1 | `scripts/check-mutants.sh`, over the whole workspace | `scripts/test-checks.sh` plants a weak test in each crate | Met (AS-03) for what exists. The validator, translator, cache and scheduler are not written yet. There are no mutants in the repository's code yet. |
+| MUT-1 | `scripts/check-mutants.sh`, over the whole workspace | `scripts/test-checks.sh` plants a weak test in each crate | Met for what exists: 31 mutants in the core were caught and none survived (AS-09). The validator, translator, cache and scheduler are not written yet. |
 | MUT-2 | `scripts/check-mutants.sh` | `scripts/test-checks.sh` plants a surviving mutant and one that never ends | Met (AS-03): both failed. No exclusion is allowed: the configuration file is ignored and skip attributes are rejected. |
 | MUT-3 | `scripts/build.sh`, `scripts/pre-commit.sh`, `scripts/pre-push.sh` | `scripts/test-checks.sh`: changed code before and after its commit; `scripts/test-hooks.sh`: what each hook asks of the build | Met (AS-04) for commits and pushes. The release run comes later. |
 | BLD-2 | `scripts/pre-commit.sh`, `scripts/pre-push.sh`, `scripts/hook.sh`, `scripts/install-hooks.sh` | `scripts/test-hooks.sh`: staged, partly staged, untracked and pushed breaches, a commit on `main` | Partly met (AS-04): the hooks block on the scripts. The agents of AGT-5 come with AS-04a. |
-| BLD-3 | `.github/workflows/checks.yml`, `scripts/install-hosted-tools.sh`, `scripts/check-hosted-tools.sh` | The `build-and-test` job | Partly met (AS-04): written, and the build passes in its hosted mode on this Mac. It had not run on GitHub at commit time, and `main` is not protected yet. Some checks are not repeated (DEV-8). |
+| BLD-3 | `.github/workflows/checks.yml`, `scripts/install-hosted-tools.sh`, `scripts/check-hosted-tools.sh` | The `build-and-test` job | Partly met (AS-09): the job passed on GitHub for the AS-04 commit (16 min 48 s). AS-09 added the proofs to it; that had not run on GitHub at commit time, though the proof step passed on this Mac with the released translator binaries. `main` is not protected yet. Some checks are not repeated (DEV-8, DEV-10). |
 | BLD-7 | `.claude/settings.json`, `scripts/guard_command.py` and its libraries, `scripts/pre-push.sh` | `scripts/check_guard.py`, `scripts/test-hooks.sh` | Partly met (AS-04): each forbidden command in the list was blocked and ordinary work allowed. These are barriers, not proof. Branch protection needs Jon. |
 | REV-7 | `docs/REVIEW-CHECKLIST.md` | Inspection | Partly met (AS-04): the checklist exists. No agent or final review has used it yet. |
+| ACC-2 | `crates/stats-core/src/rounding.rs` | `divide_half_even_rounds`, `divide_half_even_refuses` and `RoundsHalfEven.unique` in `proofs/StatsCore/Rounding.lean`; unit tests | Partly met (AS-09): rounding one `i128` quotient half to even is proven for every input. No result is output yet, and no result uses the function. |
+| REV-6 | `proofs/StatsCore/Rounding.lean` | Inspection | Met (AS-09) for the theorems there are: each has a plain English statement above it. No agent has checked them yet (AS-04a). |
+| GRD-6 | `scripts/check-proofs.sh`, `scripts/proof-build.sh`, `proofs/Audit.lean` | `scripts/test-checks.sh` plants a false theorem, `sorry`, a hidden `sorryAx`, two axioms and a declaration the kernel never checked | Met for what exists (AS-09): 9 written theorems, and 2 that Lean and Aeneas generate, build and depend on no axiom beyond `propext`, `Classical.choice` and `Quot.sound`, shown by `#print axioms`. `verify-release.sh` does not exist yet. |
 
 ## Tool versions observed in AS-01
 
