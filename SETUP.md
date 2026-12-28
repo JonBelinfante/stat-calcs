@@ -147,7 +147,7 @@ cat charon-pin
 cat backends/lean/lean-toolchain
 ```
 
-Write down the last three results. The builder records them in `config/tools.yaml` (BLD-5).
+The last three commands show the Aeneas commit, the Charon commit and the Lean version. The builder reads them from `~/aeneas` and records them in `config/tools.yaml` (BLD-5), so note them only as a backup. Do not update `~/aeneas` after building it.
 
 ## Step 6: Create the builder's GitHub token
 
