@@ -51,7 +51,7 @@ git clone --single-branch --branch main \
 cd ~/sourceCode/stat-calcs-model
 git switch -c model
 git fetch origin build
-git checkout origin/build -- testdata/weather
+git checkout FETCH_HEAD -- testdata/weather
 claude
 ```
 

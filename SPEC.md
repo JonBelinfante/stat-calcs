@@ -700,9 +700,9 @@ The Python reference in section 11.2 is written by the builder, so it does not c
 - **IND-13** Mode is checked with Python's `statistics.multimode`, treating "every value occurs once" as empty to match section 5.
 - **IND-14** Every value must agree across the Rust calculators, Maxima and the Python model. Where they differ, the definition in section 5 decides, not a majority.
 - **IND-15** Most Maxima cases use up to 2,500 values, with at least one of 100,000, which took about 2 minutes in a trial. Maxima runs as a separate tool and is not bundled.
-- **IND-16** The model and the expected results are written only after every calculator is complete and passes the builder's own tests and proofs. A fresh Claude session writes them in a separate clone of `main`, which holds no service code. They do not exist while the builder writes the calculators. This independence rests on the order of work and a fresh context, not on access control, because both run in Jon's account.
+- **IND-16** The model and the expected results are written only after every calculator is complete and passes the builder's own tests and proofs. A fresh Claude session writes them in a separate clone of `main`, which holds no service code, adding only the weather data from the build. They do not exist while the builder writes the calculators. This independence rests on the order of work and a fresh context, not on access control, because both run in Jon's account.
 - **IND-17** The comparison script, part of the model, puts inputs in `~/stat-calcs-local/inputs`. The builder's harness writes its results to `outputs`. The script compares them and writes to `verdicts` only a pass, or the failing case, series and field.
-- **IND-18** When the build is complete and the full gate has passed once, with comparisons made through the local folder, Jon merges the `model` branch from its clone into the feature branch and pushes it, keeping its history. The full gate then runs again on that commit. A later change needs the gate run again, with a new seed (IND-19).
+- **IND-18** When every calculator is complete and the comparison has passed through the local folder, Jon merges the `model` branch from its clone into the feature branch and pushes it, keeping its history. The comparison then runs again on that commit, and the full gate includes it from AS-45. A later change needs the gate run again, with a new seed (IND-19).
 - **IND-19** The full gate also compares all three sources on fresh random data, never seen during the build. The seed is chosen when the gate runs and recorded, so the run can be repeated. A difference fails the gate.
 
 #### Validation strategy
@@ -851,7 +851,7 @@ These show the product was built the right way. A script decides each from Git h
 | PRC-4 | Tickets followed the workflow | Each passed through In progress, Checking and Done (TRK-3), with every block and failure explained |
 | PRC-5 | Work was checked before commit | Every commit has passing script results and both agent verdicts, including the start-up commits (BLD-6) |
 | PRC-6 | Commits are well formed | Each names its ticket and requirements, holds its tests and documents, and is within REV-1 |
-| PRC-7 | Validation was independent | The model was written after the last calculator, from `main` only, and committed before the first comparison |
+| PRC-7 | Validation was independent | The model was written after the last calculator, from `main` and the weather data only, and committed before the first comparison |
 | PRC-8 | History is intact | No force push, squash or rewritten commit, and recorded commit IDs exist |
 | PRC-9 | Departures were agreed | Every departure from this spec or the plan is in `DEVIATIONS.md` with its reason and Jon's decision |
 
@@ -1275,9 +1275,9 @@ Outcome: evidence that the service meets this spec.
 **AS-40a Independent validation**
 
 - Depends on: AS-11a, AS-40
-- Steps: mark Blocked and ask Jon to have the model written (`START.md` prompt 2); run the comparison of the release build's calculators, including the largest case and the weather data, and fix any difference; ask Jon to merge the `model` branch (IND-18); run the full gate with fresh random data; record the results.
+- Steps: mark Blocked and ask Jon to have the model written (`START.md` prompt 2); run the comparison of the release build's calculators, including the largest case and the weather data, and fix any difference; ask Jon to merge the `model` branch (IND-18); run the comparison again with fresh random data and a recorded seed; record the results.
 - Expected: the calculations are confirmed by sources the builder did not write.
-- Accept when: IND-1 to IND-19, DAT-6 and IMV-6 met.
+- Accept when: IND-1 to IND-18, DAT-6 and IMV-6 met.
 
 **AS-40b Weather showcase**
 
@@ -1319,7 +1319,7 @@ Outcome: evidence that the service meets this spec.
 - Depends on: AS-40b, AS-42, AS-44
 - Steps: build the single gate command and its GitHub check, rehearse rollback, write the runbook.
 - Expected: one local command proves the whole product.
-- Accept when: DOD-4, PERF-7, PERF-8 and LOC-4 to LOC-8 met; the check is shown to block a missing, failed and out-of-date record.
+- Accept when: DOD-4, IND-19, PERF-7, PERF-8 and LOC-4 to LOC-8 met; the check is shown to block a missing, failed and out-of-date record.
 
 **AS-46 Open source readiness**
 
