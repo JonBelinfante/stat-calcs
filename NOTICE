@@ -9,9 +9,8 @@ user's choice.
 Third-party material, used under the Apache License, Version 2.0:
 
 - scripts/runtime.sh
-- scripts/verify-setup.sh
 
-SPEC.md (SET-3) records both as taken from the Deterministic Standards Checker,
+It is taken from the Deterministic Standards Checker,
 <https://github.com/JonBelinfante/deterministic-standards-checker>. That
 project's notice begins:
 
@@ -23,5 +22,5 @@ project's notice begins:
     decision. The code was written by Claude (Anthropic) as a coding assistant,
     working to that design and under his review.
 
-scripts/runtime.sh matches that repository's docker/corpus/scripts/runtime.sh.
-No scripts/verify-setup.sh was found there; see DEVIATIONS.md.
+scripts/verify-setup.sh is not third-party material: Claude wrote it for this
+project.

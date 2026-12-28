@@ -1,0 +1,41 @@
+# Tool versions this project is built and checked with (DEP-9, BLD-5).
+# scripts/check-tools.sh compares each one exactly. One `name: "value"` per line.
+
+# Base
+git: "2.54.0"
+gh: "2.106.1"
+bash: "5.3.20"
+python: "3.13.18"
+claude: "2.1.358"
+
+# Rust. rust-pinned is the toolchain in rust-toolchain.toml (DEP-3).
+rustup: "1.29.4"
+rust-pinned: "1.101.0"
+rust-stable: "rustc 1.101.0 (4fe83d837 2026-12-22)"
+rust-nightly: "rustc 1.103.0-nightly (69d1f356e 2026-12-27)"
+cargo-llvm-cov: "0.9.4"
+cargo-mutants: "27.1.0"
+cargo-fuzz: "0.13.2"
+cargo-audit: "0.23.0"
+cargo-deny: "0.22.3"
+lizard: "1.26.2"
+
+# Proof. The commits and the Lean version are read from ~/sourceCode/aeneas.
+elan: "4.5.0"
+opam: "2.6.1"
+aeneas-commit: "f06cd91e15348b9f52dd41a932ba96f5c3cfbb95"
+charon-commit: "bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9"
+lean: "leanprover/lean4:v4.38.0-rc2"
+
+# Validation and profiling
+maxima: "5.50.0"
+samply: "0.13.1"
+
+# Security. DEP-9 wants the secret scanner named in DESIGN.md, which does not exist yet.
+mkcert: "1.4.4"
+testssl: "3.2.5"
+gitleaks: "8.30.1"
+
+# Monitoring
+prometheus: "3.17.0"
+grafana: "13.4.1"
