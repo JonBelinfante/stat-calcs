@@ -9,7 +9,7 @@ It has not yet been run on a clean Mac. Where a command fails, correct this file
 | Item | Purpose |
 | --- | --- |
 | A public GitHub repository named `stat-calcs` | Holds the specification and, later, the product |
-| `~/stat-calcs-local` | Holds certificates, measurements and comparison files |
+| `~/sourceCode/stat-calcs-local` | Holds certificates, measurements and comparison files |
 
 Allow plenty of free disk space. The Rust, proof and monitoring tools are large.
 
@@ -18,7 +18,7 @@ Allow plenty of free disk space. The Rust, proof and monitoring tools are large.
 Run these in Terminal, in your administrator account. Install Homebrew first, from <https://brew.sh>.
 
 ```bash
-brew install bash git gh python@3.13 pipx
+brew install bash git gh make python@3.13 pipx
 brew install maxima mkcert testssl gitleaks
 brew install elan-init opam prometheus grafana
 xcode-select --install
@@ -60,11 +60,11 @@ git push -u origin main
 This folder sits outside the repository. It holds the certificates, the measurements and, at the end, the comparison files.
 
 ```bash
-mkdir -p ~/stat-calcs-local/inputs ~/stat-calcs-local/outputs
-mkdir -p ~/stat-calcs-local/verdicts ~/stat-calcs-local/measurements
-mkdir -p -m 700 ~/stat-calcs-local/tls
+mkdir -p ~/sourceCode/stat-calcs-local/inputs ~/sourceCode/stat-calcs-local/outputs
+mkdir -p ~/sourceCode/stat-calcs-local/verdicts ~/sourceCode/stat-calcs-local/measurements
+mkdir -p -m 700 ~/sourceCode/stat-calcs-local/tls
 mkcert -install
-cd ~/stat-calcs-local/tls
+cd ~/sourceCode/stat-calcs-local/tls
 mkcert -cert-file server.pem -key-file server-key.pem localhost 127.0.0.1 ::1
 mkcert -cert-file next.pem -key-file next-key.pem localhost 127.0.0.1 ::1
 cp "$(mkcert -CAROOT)/rootCA.pem" .
@@ -117,6 +117,11 @@ Compare them with each release page as well. All three plugins must be listed an
 
 ## Step 5: Install the build and proof tools
 
+Two checks first.
+
+- `which cargo` must show a path under `~/.cargo/bin` once `rustup` is installed. A Homebrew Rust ignores the toolchain that a project pins. If it comes first, run `echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> ~/.zprofile` and open a new window.
+- Xcode, if installed, must be as new as macOS. An older one fails with `tapi error: malformed file`. Update it, or run `export DEVELOPER_DIR=/Library/Developer/CommandLineTools` in each window that builds.
+
 ### Rust
 
 ```bash
@@ -135,12 +140,13 @@ cargo install --locked cargo-llvm-cov cargo-mutants cargo-fuzz cargo-audit cargo
 These follow the Aeneas build instructions and take the longest.
 
 ```bash
+export PATH="$(brew --prefix)/opt/make/libexec/gnubin:$PATH"
 elan default stable
 opam init -y
 opam switch create 5.3.0
 eval "$(opam env)"
-git clone https://github.com/AeneasVerif/aeneas ~/aeneas
-cd ~/aeneas
+git clone https://github.com/AeneasVerif/aeneas ~/sourceCode/aeneas
+cd ~/sourceCode/aeneas
 opam install ./src --deps-only --with-test -y
 make setup-charon
 make build
@@ -149,7 +155,7 @@ cat charon-pin
 cat backends/lean/lean-toolchain
 ```
 
-The last three commands show the Aeneas commit, the Charon commit and the Lean version. The builder reads them from `~/aeneas` and records them in `config/tools.yaml` (BLD-5), so note them only as a backup. Do not update `~/aeneas` after building it.
+The last three commands show the Aeneas commit, the Charon commit and the Lean version. The builder reads them from `~/sourceCode/aeneas` and records them in `config/tools.yaml` (BLD-5), so note them only as a backup. Do not update `~/sourceCode/aeneas` after building it.
 
 ## Step 6: Sign your approval
 
@@ -159,13 +165,13 @@ This records that you, not an agent, approved what is to be built. Create a sign
 cd ~/sourceCode/stat-calcs
 git switch main
 git pull
-ssh-keygen -t ed25519 -f ~/.ssh/array-stats-owner
+ssh-keygen -t ed25519 -f ~/.ssh/stat-calcs-owner
 mkdir -p config
-echo "YOUR-EMAIL $(cat ~/.ssh/array-stats-owner.pub)" > config/allowed_signers
+echo "YOUR-EMAIL $(cat ~/.ssh/stat-calcs-owner.pub)" > config/allowed_signers
 git add config/allowed_signers
 git commit -m "Add the owner's signing key"
 git config gpg.format ssh
-git config user.signingkey ~/.ssh/array-stats-owner.pub
+git config user.signingkey ~/.ssh/stat-calcs-owner.pub
 git config gpg.ssh.allowedSignersFile config/allowed_signers
 git tag -s spec-approved -m "I approve the constitution and specification"
 git push origin main spec-approved
@@ -200,7 +206,7 @@ In the repository settings:
 cd ~/sourceCode/stat-calcs
 git switch main && git pull --tags
 REPOSITORY=JonBelinfante/stat-calcs \
-  LOCAL_DIR="$HOME/stat-calcs-local" \
+  LOCAL_DIR="$HOME/sourceCode/stat-calcs-local" \
   "$(brew --prefix)/bin/bash" scripts/verify-setup.sh
 ```
 
@@ -237,14 +243,14 @@ When you approve the locked record (after AS-04a), save your own copy of the che
 ```bash
 cd ~/sourceCode/stat-calcs
 git fetch
-git show origin/build:config/locked.sha256 > ~/array-stats-locked.sha256
+git show origin/build:config/locked.sha256 > ~/stat-calcs-locked.sha256
 ```
 
 Before you merge, check that the files still match:
 
 ```bash
 git switch --detach origin/build
-shasum -a 256 -c ~/array-stats-locked.sha256
+shasum -a 256 -c ~/stat-calcs-locked.sha256
 git switch build
 ```
 
@@ -277,7 +283,7 @@ git push origin build
 When the builder asks during the volume tests (OBS-13), run this yourself. Stop it with `Control-C` when the test ends.
 
 ```bash
-sudo powermetrics --samplers cpu_power,thermal -i 5000 -o ~/stat-calcs-local/measurements/powermetrics.txt
+sudo powermetrics --samplers cpu_power,thermal -i 5000 -o ~/sourceCode/stat-calcs-local/measurements/powermetrics.txt
 ```
 
 Use a new file name for each test run, so that earlier results are kept.

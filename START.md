@@ -28,7 +28,7 @@ git tag -v spec-approved and git tag -v setup-complete, and stop if either
 does not verify. Never merge a pull request
 or push to main.
 SETUP.md has been completed. The certificates and the comparison folders are
-in ~/stat-calcs-local. Work through section 16 in order, one ticket
+in ~/sourceCode/stat-calcs-local. Work through section 16 in order, one ticket
 at a time, each in a fresh subagent with its context pack (TOK-1, TOK-2).
 
 Never weaken a requirement, skip a check, add sorry or an axiom, or exclude
@@ -67,7 +67,7 @@ Write, on this branch:
 3. Edge, random, NIST and weather cases, with expected results in
    testdata/expected/.
 4. The comparison script (IND-17, DAT-8). It copies inputs to
-   ~/stat-calcs-local/inputs, reads outputs, and writes only the case,
+   ~/sourceCode/stat-calcs-local/inputs, reads outputs, and writes only the case,
    series, field and fail, or pass, to verdicts. It also creates fresh
    random cases with a new recorded seed when asked (IND-19).
 

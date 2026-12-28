@@ -154,7 +154,7 @@ report_approval() {
 # Check the private folder and the signing key.
 report_owner() {
   local report="${1:?report required}"
-  local key="${HOME}/.ssh/array-stats-owner"
+  local key="${HOME}/.ssh/stat-calcs-owner"
   local public
   local held
 
@@ -228,8 +228,9 @@ report_builder_tools() {
   done
   found="$(opam switch list)" || found=''
   [[ "${found}" == *'5.3.0'* ]] || record_failure "${report}" 'OCaml 5.3.0 switch'
-  [[ -x "${HOME}/aeneas/bin/aeneas" ]] || record_failure "${report}" 'Aeneas is built'
-  [[ -x "${HOME}/aeneas/charon/bin/charon" ]] || record_failure "${report}" 'Charon is built'
+  [[ -x "${PROJECT_DIR}/../aeneas/bin/aeneas" ]] || record_failure "${report}" 'Aeneas is built'
+  [[ -x "${PROJECT_DIR}/../aeneas/charon/bin/charon" ]] ||
+    record_failure "${report}" 'Charon is built'
 }
 
 # Run every check.
