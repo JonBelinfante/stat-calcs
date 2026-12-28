@@ -1,0 +1,27 @@
+stat-calcs
+Copyright 2026 Jon Belinfante
+
+Designed and directed by Jon Belinfante. Please cite this project by that name.
+
+Licensed under the MIT licence or the Apache License, Version 2.0, at the
+user's choice.
+
+Third-party material, used under the Apache License, Version 2.0:
+
+- scripts/runtime.sh
+- scripts/verify-setup.sh
+
+SPEC.md (SET-3) records both as taken from the Deterministic Standards Checker,
+<https://github.com/JonBelinfante/deterministic-standards-checker>. That
+project's notice begins:
+
+    Deterministic Standards Checker
+    Copyright 2026 Jon Belinfante
+
+    Designed and directed by Jon Belinfante: the idea, the eight principles of
+    the constitution, the requirements, the standards, and every rule and
+    decision. The code was written by Claude (Anthropic) as a coding assistant,
+    working to that design and under his review.
+
+scripts/runtime.sh matches that repository's docker/corpus/scripts/runtime.sh.
+No scripts/verify-setup.sh was found there; see DEVIATIONS.md.

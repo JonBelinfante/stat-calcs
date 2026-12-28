@@ -1,0 +1,4 @@
+# QUA-3: unwrap, expect and panic! are denied in the workspace lints, but allowed in tests.
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true

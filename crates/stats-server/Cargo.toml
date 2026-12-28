@@ -1,0 +1,11 @@
+[package]
+name = "stats-server"
+description = "HTTP server shell around the calculation core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
