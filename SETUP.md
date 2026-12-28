@@ -1,6 +1,6 @@
 # Preliminary Installation Tutorial
 
-This tutorial prepares one Mac for the build. It is part of the specification (`SPEC.md`, SET-1). Complete every step before starting the builder.
+This tutorial prepares one Mac, using your own account, for the build. It is part of the specification (`SPEC.md`, SET-1). Complete every step before starting the builder.
 
 It has not yet been run on a clean Mac. Where a command fails, correct this file before continuing.
 
@@ -8,10 +8,9 @@ It has not yet been run on a clean Mac. Where a command fails, correct this file
 
 | Item | Purpose |
 | --- | --- |
-| Your administrator account | Holds the independent model and runs the comparisons |
-| A Standard account named `builder` | Runs the builder agent |
 | A public GitHub repository named `stat-calcs` | Holds the specification and, later, the product |
-| `/Users/Shared/stat-calcs` | Passes test files between the two accounts |
+| `~/stat-calcs-local` | Holds certificates, measurements and comparison files |
+| A limited GitHub token | Used by the builder |
 
 Allow plenty of free disk space. The Rust, proof and monitoring tools are large.
 
@@ -33,22 +32,13 @@ Check the two versions that matter most. Bash must be 5.0 or later, and Python 3
 "$(brew --prefix)/bin/python3.13" --version
 ```
 
-## Step 2: Create the builder account
-
-1. Open **System Settings**, then **Users & Groups**.
-2. Add a user of type **Standard**, with the short name `builder`.
-3. Turn on fast user switching, so both accounts can stay signed in.
-
-The builder must never be an administrator.
-
-## Step 3: Create the repository
+## Step 2: Create the repository
 
 Create a public repository named `stat-calcs` on GitHub, with no starting files. Then add the four documents, replacing `YOUR-ACCOUNT` with your GitHub name.
 
 ```bash
 gh auth login
 mkdir -p ~/sourceCode/stat-calcs
-chmod 700 ~/sourceCode/stat-calcs
 cd ~/sourceCode/stat-calcs
 git init -b main
 ```
@@ -63,37 +53,24 @@ git remote add origin https://github.com/YOUR-ACCOUNT/stat-calcs.git
 git push -u origin main
 ```
 
-## Step 4: Create the shared folder
+## Step 3: Create the local folder and certificates
 
-This folder carries test inputs to the builder, and its outputs back. It never holds expected results.
-
-```bash
-sudo mkdir -p /Users/Shared/stat-calcs/inputs /Users/Shared/stat-calcs/outputs
-sudo mkdir -p /Users/Shared/stat-calcs/verdicts /Users/Shared/stat-calcs/tls
-sudo mkdir -p /Users/Shared/stat-calcs/measurements
-sudo chown -R "$(whoami)" /Users/Shared/stat-calcs
-sudo chown builder /Users/Shared/stat-calcs/outputs
-```
-
-## Step 5: Create the local certificates
-
-The certificate authority's private key stays in your account. The builder receives only the certificate for `localhost`.
+This folder sits outside the repository. It holds the certificates, the measurements and, at the end, the comparison files.
 
 ```bash
+mkdir -p ~/stat-calcs-local/inputs ~/stat-calcs-local/outputs
+mkdir -p ~/stat-calcs-local/verdicts ~/stat-calcs-local/measurements
+mkdir -p -m 700 ~/stat-calcs-local/tls
 mkcert -install
-cd /Users/Shared/stat-calcs/tls
+cd ~/stat-calcs-local/tls
 mkcert -cert-file server.pem -key-file server-key.pem localhost 127.0.0.1 ::1
 mkcert -cert-file next.pem -key-file next-key.pem localhost 127.0.0.1 ::1
 cp "$(mkcert -CAROOT)/rootCA.pem" .
-sudo chown -R builder /Users/Shared/stat-calcs/tls
-sudo chmod 700 /Users/Shared/stat-calcs/tls
 ```
 
 The second certificate is for testing reload (TLS-3).
 
-## Step 6: Install Claude Code and the standards plugins
-
-Do this **in both accounts**.
+## Step 4: Install Claude Code and the standards plugins
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash
@@ -136,9 +113,7 @@ The checksums must be:
 
 Compare them with each release page as well. All three plugins must be listed and enabled.
 
-## Step 7: Prepare the builder account
-
-Sign in as `builder`. Keep it signed in during the build, because the local service runs in its session.
+## Step 5: Install the build and proof tools
 
 ### Rust
 
@@ -174,7 +149,7 @@ cat backends/lean/lean-toolchain
 
 Write down the last three results. The builder records them in `config/tools.yaml` (BLD-5).
 
-### GitHub access
+## Step 6: Create the builder's GitHub token
 
 On GitHub, create a **fine-grained token** limited to `stat-calcs`, with these permissions:
 
@@ -187,38 +162,19 @@ On GitHub, create a **fine-grained token** limited to `stat-calcs`, with these p
 | Workflows | Read and write |
 | Actions | Read |
 
-Do not grant **Administration**. Then, in the builder account:
+Do not grant **Administration**. Store the token in your password manager. Then let Git use whichever GitHub login is active:
 
 ```bash
-gh auth login
 gh auth setup-git
-git config --global user.name "stat-calcs builder"
-git config --global user.email "YOUR-EMAIL"
-git clone https://github.com/YOUR-ACCOUNT/stat-calcs.git ~/sourceCode/stat-calcs
 ```
 
-Choose **Paste an authentication token** when `gh` asks.
+The builder's terminal sets the token as `GH_TOKEN`, which replaces your own login in that terminal only. Do not run `gh auth login` with it.
 
-## Step 8: Check the separation
+The builder runs in your macOS account, so it can reach whatever you can. The token and Claude Code's permission prompts are barriers, not isolation.
 
-In the builder account, both commands must be **refused**. Replace `YOUR-USER` with your short name.
+## Step 7: Sign your approval
 
-```bash
-ls /Users/YOUR-USER/sourceCode/stat-calcs
-touch /Users/Shared/stat-calcs/inputs/probe
-```
-
-This command must succeed:
-
-```bash
-ls /Users/Shared/stat-calcs/tls
-```
-
-If either of the first two works, stop and fix the permissions.
-
-## Step 9: Sign your approval
-
-This records that you, not an agent, approved what is to be built. In your own account, create a signing key **with a passphrase**, and do not add it to `ssh-agent` or the Keychain:
+This records that you, not an agent, approved what is to be built. Create a signing key **with a passphrase**, and do not add it to `ssh-agent` or the Keychain:
 
 ```bash
 cd ~/sourceCode/stat-calcs
@@ -237,15 +193,11 @@ git push origin main spec-approved
 git tag -v spec-approved
 ```
 
-The last command must report a good signature. Run these yourself, **before** step 10: a tag signed on the `model` branch would publish the model to the builder.
+The last command must report a good signature. Run these yourself, outside Claude Code.
 
-## Step 10: Write the independent model
+## Step 8: Prepare GitHub
 
-In your account, follow the first prompt in `START.md`. Finish this before starting the builder.
-
-## Step 11: Prepare GitHub
-
-In `claude`, in your account, run `/install-github-app` and select `stat-calcs`. It sets up Claude's access for the final review (DEP-10).
+In `claude`, run `/install-github-app` and select `stat-calcs`. It sets up Claude's access for the final review (DEP-10).
 
 In the repository settings:
 
@@ -254,65 +206,48 @@ In the repository settings:
 - When the builder asks (ticket AS-04), protect `main`: require a pull request and the status checks, block force pushes and do not allow bypassing.
 - For the Claude review check, choose the app that reports it as its required source.
 
-## Step 12: Check and sign off the set-up
+## Step 9: Check and sign off the set-up
 
-`scripts/verify-setup.sh` checks each account and writes a report. It changes nothing in the set-up. Replace `YOUR-USER` and `YOUR-ACCOUNT`.
-
-First, in the **builder** account:
+`scripts/verify-setup.sh` checks the set-up and writes a report. It changes nothing in the set-up. Open a new Terminal window, paste the token from step 6 after the first command, and then run the script.
 
 ```bash
+read -rs GH_TOKEN && export GH_TOKEN
 cd ~/sourceCode/stat-calcs
 git switch main && git pull --tags
-ROLE=builder \
-  OWNER_ACCOUNT=YOUR-USER \
-  REPOSITORY=YOUR-ACCOUNT/stat-calcs \
-  SHARED_DIR=/Users/Shared/stat-calcs \
+REPOSITORY=JonBelinfante/stat-calcs \
+  LOCAL_DIR="$HOME/stat-calcs-local" \
   "$(brew --prefix)/bin/bash" scripts/verify-setup.sh
 ```
 
-Then, in **your** account. Stay on the `model` branch, so the comparison script keeps its files:
-
-```bash
-cd ~/sourceCode/stat-calcs
-git fetch origin main:main
-ROLE=owner \
-  OWNER_ACCOUNT=YOUR-USER \
-  REPOSITORY=YOUR-ACCOUNT/stat-calcs \
-  SHARED_DIR=/Users/Shared/stat-calcs \
-  "$(brew --prefix)/bin/bash" scripts/verify-setup.sh
-```
-
-Each run must end with `RESULT PASS`. For any `FAIL` line, correct the step it belongs to and run that account's check again. Do not edit the script or a report to get a pass.
+The run must end with `RESULT PASS`. For any `FAIL` line, correct the step it belongs to and run the check again. Do not edit the script or the report to get a pass. Then close that window, so that your own GitHub login applies again.
 
 The script cannot check these, so confirm each yourself:
 
-- The comparison script is running (step 10).
-- Pull request creation is restricted to collaborators, and the Claude app is installed on the repository (step 11).
-- Fast user switching is on, and the builder account is signed in.
+- Pull request creation is restricted to collaborators, and the Claude app is installed on the repository (step 8).
 - Your Claude plan's usage limits are enough to start.
 
 ### Sign off
 
-Signing this tag records that both reports passed and that you confirmed the list above. It carries both reports.
+Signing this tag records that the report passed and that you confirmed the list above. It carries the report.
 
 ```bash
-cat ~/setup-owner.txt /Users/Shared/stat-calcs/outputs/setup-builder.txt > ~/setup-record.txt
-git tag -s setup-complete -F ~/setup-record.txt main
+cd ~/sourceCode/stat-calcs
+git tag -s setup-complete -F ~/setup-report.txt main
 git push origin setup-complete
 git tag -v setup-complete
 ```
 
 **Set-up is complete only when the last command reports a good signature.**
 
-## Step 13: Start the build
+## Step 10: Start the build
 
 1. Plug the Mac in, and keep it awake by running `caffeinate -dims` in a separate Terminal window.
 2. Check your Claude plan's usage limits.
-3. In the builder account, follow the second prompt in `START.md`.
+3. Follow the first prompt in `START.md`.
 
-## Step 14: Check the guardrails yourself
+## Step 11: Check the guardrails yourself
 
-When you approve the locked record (after AS-04a), save your own copy of the checksums in your account:
+When you approve the locked record (after AS-04a), save your own copy of the checksums:
 
 ```bash
 cd ~/sourceCode/stat-calcs
@@ -325,7 +260,7 @@ Before you merge, check that the files still match:
 ```bash
 git switch --detach origin/build
 shasum -a 256 -c ~/array-stats-locked.sha256
-git switch model
+git switch build
 ```
 
 Every line must say `OK`. Then read the output of `verify-release.sh`, which must end with `COMPLETE`. Run the showcase from the README, record your finding in a pull request comment, and merge it. Then sign your acceptance on the merge commit:
@@ -338,14 +273,26 @@ git push origin accepted
 
 ## During the build
 
-You are needed only when a ticket is marked **Blocked**, to approve the locked record after AS-04a (step 14), and to merge at the end.
+You are needed only when a ticket is marked **Blocked**, to approve the locked record after AS-04a (step 11), to have the model written at AS-40a, and to merge at the end.
+
+### The independent model
+
+When AS-40a is Blocked, follow the second prompt in `START.md`. When the comparison passes and the builder asks, merge the model and push it, in your own terminal:
+
+```bash
+cd ~/sourceCode/stat-calcs
+git switch build
+git fetch ~/sourceCode/stat-calcs-model model
+git merge --no-ff FETCH_HEAD -m "Add the independent model"
+git push origin build
+```
 
 ### CPU and heat measurements
 
-When the builder asks during the volume tests (OBS-13), run this in your account. Stop it with `Control-C` when the test ends.
+When the builder asks during the volume tests (OBS-13), run this yourself. Stop it with `Control-C` when the test ends.
 
 ```bash
-sudo powermetrics --samplers cpu_power,thermal -i 5000 -o /Users/Shared/stat-calcs/measurements/powermetrics.txt
+sudo powermetrics --samplers cpu_power,thermal -i 5000 -o ~/stat-calcs-local/measurements/powermetrics.txt
 ```
 
 Use a new file name for each test run, so that earlier results are kept.

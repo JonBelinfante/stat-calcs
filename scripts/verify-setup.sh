@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # script-kind: executable
-# Purpose: Check that one account is set up correctly before the build starts.
+# Purpose: Check that the Mac is set up correctly before the build starts.
 # Usage: verify-setup.sh [-h | --help]
-# Requires: cat claude find gh git grep id opam openssl rustup shasum ssh-add ssh-keygen tee
+# Requires: cat claude find gh git grep opam openssl rustup shasum ssh-add ssh-keygen tee
 # Exit codes: 0 success, 1 failure, 2 usage or configuration error
 set -Eeuo pipefail
 
@@ -14,13 +14,13 @@ fi
 shopt -s inherit_errexit
 export LC_COLLATE=C
 
-# Environment: ROLE, OWNER_ACCOUNT, REPOSITORY, SHARED_DIR and HOME are required.
+# Environment: REPOSITORY, LOCAL_DIR, GH_TOKEN, HOME and USER are required.
 # RUN_LOG_DIR defaults to the temporary directory.
-readonly ROLE="${ROLE:-}"
-readonly OWNER_ACCOUNT="${OWNER_ACCOUNT:-}"
 readonly REPOSITORY="${REPOSITORY:-}"
-readonly SHARED_DIR="${SHARED_DIR:-}"
+readonly LOCAL_DIR="${LOCAL_DIR:-}"
+readonly GH_TOKEN="${GH_TOKEN:-}"
 readonly HOME="${HOME:-}"
+readonly USER="${USER:-}"
 
 readonly SCRIPT_NAME="${0##*/}"
 readonly SCRIPT_DIR="${0%"${SCRIPT_NAME}"}"
@@ -33,13 +33,12 @@ usage() {
   cat <<'USAGE'
 Usage: verify-setup.sh [-h | --help]
 
-Check this account's set-up and write a report. Change nothing else.
+Check the set-up and write a report. Change nothing else.
 
 Environment:
-  ROLE           owner or builder, matching the account you are signed in to (required)
-  OWNER_ACCOUNT  short name of the owner's macOS account (required)
   REPOSITORY     GitHub repository as account/name (required)
-  SHARED_DIR     shared folder (required)
+  LOCAL_DIR      local folder for certificates and comparisons (required)
+  GH_TOKEN       the builder's GitHub token (required)
   RUN_LOG_DIR    directory for this run's log file (default: temporary directory)
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
@@ -48,23 +47,22 @@ USAGE
 
 # Fail early if a required environment value is missing or wrong.
 check_environment() {
-  if [[ -z "${ROLE}" ]]; then
-    die 2 'ROLE must be set'
-  fi
-  if [[ -z "${OWNER_ACCOUNT}" ]]; then
-    die 2 'OWNER_ACCOUNT must be set'
-  fi
   if [[ -z "${REPOSITORY}" ]]; then
     die 2 'REPOSITORY must be set'
   fi
-  if [[ -z "${SHARED_DIR}" ]]; then
-    die 2 'SHARED_DIR must be set'
+  if [[ -z "${LOCAL_DIR}" ]]; then
+    die 2 'LOCAL_DIR must be set'
+  fi
+  if [[ -z "${GH_TOKEN}" ]]; then
+    die 2 'GH_TOKEN must be set'
   fi
   if [[ -z "${HOME}" ]]; then
     die 2 'HOME must be set'
   fi
-  [[ -d "${SHARED_DIR}/outputs" ]] || die 2 'the shared folder is missing (step 4)'
-  [[ "${ROLE}" == 'owner' || "${ROLE}" == 'builder' ]] || die 2 'ROLE must be owner or builder'
+  if [[ -z "${USER}" ]]; then
+    die 2 'USER must be set'
+  fi
+  [[ -d "${LOCAL_DIR}/tls" ]] || die 2 'the local folder is missing (step 3)'
 }
 
 # Add one failed check to the report.
@@ -111,7 +109,7 @@ report_checksum() {
   [[ "${actual%% *}" == "${expected}" ]] || record_failure "${report}" "${name} checker checksum"
 }
 
-# Check the plugins and checksums that both accounts need.
+# Check the plugins and checksums.
 report_standards() {
   local report="${1:?report required}"
   local plugins
@@ -158,27 +156,15 @@ report_approval() {
     config/allowed_signers || record_failure "${report}" 'documents match the approval'
 }
 
-# Check the owner's account, folders and signing key.
-report_owner_local() {
+# Check the private folder and the signing key.
+report_owner() {
   local report="${1:?report required}"
   local key="${HOME}/.ssh/array-stats-owner"
-  local groups
   local public
   local held
 
-  log INFO 'checking the owner account'
-  [[ "$(id -un)" == "${OWNER_ACCOUNT}" ]] || record_failure "${report}" 'signed in as the owner'
-  if groups="$(id -Gn builder)"; then
-    [[ " ${groups} " != *' admin '* ]] ||
-      record_failure "${report}" 'builder is not an administrator'
-  else
-    record_failure "${report}" 'builder account exists'
-  fi
-  report_ownership "${report}" "${PROJECT_DIR}/." "${OWNER_ACCOUNT}" 700
-  report_ownership "${report}" "${SHARED_DIR}/inputs" "${OWNER_ACCOUNT}" 755
-  report_ownership "${report}" "${SHARED_DIR}/verdicts" "${OWNER_ACCOUNT}" 755
-  report_ownership "${report}" "${SHARED_DIR}/outputs" builder 755
-  report_ownership "${report}" "${SHARED_DIR}/tls" builder 700
+  log INFO 'checking the signing key'
+  report_ownership "${report}" "${LOCAL_DIR}/tls" "${USER}" 700
   if ssh-keygen -y -P '' -f "${key}" > /dev/null 2>&1; then
     record_failure "${report}" 'signing key needs a passphrase'
   fi
@@ -193,13 +179,13 @@ report_owner_local() {
   fi
 }
 
-# Check what has reached GitHub and where the model is.
-report_owner_github() {
+# Check what has reached GitHub and that no model exists yet.
+report_github() {
   local report="${1:?report required}"
   local found
   local name
 
-  log INFO 'checking GitHub and the model'
+  log INFO 'checking GitHub and that there is no model'
   found="$(gh api "repos/${REPOSITORY}" --jq .private)" || found=''
   [[ "${found}" == 'false' ]] || record_failure "${report}" 'repository is public'
   found="$(git -C "${PROJECT_DIR}" ls-remote origin)" || found=''
@@ -209,51 +195,18 @@ report_owner_github() {
     record_failure "${report}" 'approval tag is on GitHub'
   [[ "${found}" != *'refs/heads/model'* ]] ||
     record_failure "${report}" 'model branch is not on GitHub'
-  for name in model testdata/expected; do
-    if git -C "${PROJECT_DIR}" cat-file -e "main:${name}" 2> /dev/null; then
-      record_failure "${report}" "main does not hold ${name}"
-    fi
-    git -C "${PROJECT_DIR}" cat-file -e "model:${name}" 2> /dev/null ||
-      record_failure "${report}" "model branch holds ${name}"
-  done
-}
-
-# Check that the builder's own checks passed on the same commit.
-report_builder_result() {
-  local report="${1:?report required}"
-  local builder="${SHARED_DIR}/outputs/setup-builder.txt"
-
-  log INFO 'reading the builder report'
-  grep -qx 'RESULT PASS' "${builder}" || record_failure "${report}" 'builder checks passed'
-  grep -qx "COMMIT $(git -C "${PROJECT_DIR}" rev-parse main)" "${builder}" ||
-    record_failure "${report}" 'builder checked the same commit'
-}
-
-# Check what the builder can and cannot reach.
-report_builder_limits() {
-  local report="${1:?report required}"
-  local owner="${HOME%/*}/${OWNER_ACCOUNT}"
-  local name
-
-  log INFO 'checking the builder limits'
-  [[ "$(id -un)" == 'builder' ]] || record_failure "${report}" 'signed in as builder'
-  [[ " $(id -Gn) " != *' admin '* ]] || record_failure "${report}" 'not an administrator'
-  [[ -d "${owner}" ]] || record_failure "${report}" 'owner account exists'
-  if find "${owner}/sourceCode/stat-calcs" -maxdepth 1 > /dev/null 2>&1; then
-    record_failure "${report}" 'cannot list the owner project'
+  if git -C "${PROJECT_DIR}" rev-parse --verify model > /dev/null 2>&1; then
+    record_failure "${report}" 'there is no model branch yet'
   fi
-  [[ ! -r "${owner}/.ssh/array-stats-owner" ]] ||
-    record_failure "${report}" 'cannot read the owner signing key'
-  for name in inputs verdicts; do
-    [[ ! -w "${SHARED_DIR}/${name}" ]] || record_failure "${report}" "cannot write ${name}"
+  for name in model testdata/expected; do
+    [[ ! -e "${PROJECT_DIR}/${name}" ]] || record_failure "${report}" "there is no ${name} yet"
   done
-  [[ -w "${SHARED_DIR}/outputs" ]] || record_failure "${report}" 'can write outputs'
 }
 
-# Check the certificates the builder serves with.
+# Check the certificates the service uses.
 report_certificates() {
   local report="${1:?report required}"
-  local tls="${SHARED_DIR}/tls"
+  local tls="${LOCAL_DIR}/tls"
 
   log INFO 'checking the certificates'
   openssl verify -CAfile "${tls}/rootCA.pem" "${tls}/server.pem" "${tls}/next.pem" > /dev/null ||
@@ -261,7 +214,7 @@ report_certificates() {
   openssl x509 -checkend 2592000 -noout -in "${tls}/server.pem" > /dev/null ||
     record_failure "${report}" 'certificate lasts 30 days'
   [[ ! -e "${tls}/rootCA-key.pem" ]] ||
-    record_failure "${report}" 'no certificate authority key is shared'
+    record_failure "${report}" 'no certificate authority key is in the folder'
 }
 
 # Check the build and proof tools.
@@ -284,16 +237,12 @@ report_builder_tools() {
   [[ -x "${HOME}/aeneas/charon/bin/charon" ]] || record_failure "${report}" 'Charon is built'
 }
 
-# Check the builder's clone and GitHub access.
-report_builder_github() {
+# Check what the builder's token may do.
+report_builder_token() {
   local report="${1:?report required}"
   local answer
 
-  log INFO 'checking the builder GitHub access'
-  [[ ! -e "${PROJECT_DIR}/model" ]] || record_failure "${report}" 'clone holds no model'
-  if git -C "${PROJECT_DIR}" rev-parse --verify origin/model > /dev/null 2>&1; then
-    record_failure "${report}" 'clone holds no model branch'
-  fi
+  log INFO 'checking the builder token'
   git -C "${PROJECT_DIR}" push --dry-run origin HEAD:refs/heads/setup-probe > /dev/null 2>&1 ||
     record_failure "${report}" 'token can push'
   if answer="$(gh api "repos/${REPOSITORY}/branches/main/protection" 2>&1)"; then
@@ -304,7 +253,7 @@ report_builder_github() {
   fi
 }
 
-# Run every check for this account's role.
+# Run every check.
 run_checks() {
   local report="${1:?report required}"
 
@@ -317,29 +266,21 @@ run_checks() {
   report_missing "${report}" testssl.sh
   report_standards "${report}"
   report_approval "${report}"
-  if [[ "${ROLE}" == 'owner' ]]; then
-    report_owner_local "${report}"
-    report_owner_github "${report}"
-    report_builder_result "${report}"
-  else
-    report_builder_limits "${report}"
-    report_certificates "${report}"
-    report_builder_tools "${report}"
-    report_builder_github "${report}"
-  fi
+  report_owner "${report}"
+  report_github "${report}"
+  report_certificates "${report}"
+  report_builder_tools "${report}"
+  report_builder_token "${report}"
 }
 
 # Write the report and fail if any check failed.
 write_report() {
-  local report="${HOME}/setup-owner.txt"
+  local report="${HOME}/setup-report.txt"
   local head
 
   log INFO 'writing the report'
-  if [[ "${ROLE}" == 'builder' ]]; then
-    report="${SHARED_DIR}/outputs/setup-builder.txt"
-  fi
   head="$(git -C "${PROJECT_DIR}" rev-parse main)"
-  printf 'SET-UP CHECK %s\nCOMMIT %s\n' "${ROLE}" "${head}" | tee "${report}"
+  printf 'SET-UP CHECK\nCOMMIT %s\n' "${head}" | tee "${report}"
   run_checks "${report}"
   if grep -q '^FAIL ' "${report}"; then
     printf 'RESULT FAIL\n' | tee -a "${report}"
@@ -372,7 +313,7 @@ main() {
   done
 
   (( $# == 0 )) || die 2 "unexpected argument: ${1} (try --help)"
-  require_commands cat claude find gh git grep id opam openssl rustup shasum ssh-add ssh-keygen tee
+  require_commands cat claude find gh git grep opam openssl rustup shasum ssh-add ssh-keygen tee
   check_environment
 
   write_report

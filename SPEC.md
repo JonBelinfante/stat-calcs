@@ -1,6 +1,6 @@
 # Array Statistics Service: Specification
 
-**Status:** Version 1.0, 27 December 2026. Ready to start; no code yet. `CONSTITUTION.md`, `SETUP.md` and `START.md` are part of this specification. The constitution takes precedence over this document.
+**Status:** Version 1.1, 28 December 2026. Ready to start; no code yet. `CONSTITUTION.md`, `SETUP.md` and `START.md` are part of this specification. The constitution takes precedence over this document.
 The business value in section 2.1 is a proposal and has not been tested with users.
 
 ## Contents
@@ -110,6 +110,7 @@ Accountability is never passed to an agent. Jon discharges it through what is be
 | The weather data has not been downloaded | AS-11b |
 | Performance and latency targets are unmeasured | Volume tests |
 | The business value is untested with users | Outside this experiment |
+| Errors that only an independent source would find show late, after the build | AS-40a |
 
 - **OWN-4** `DECISIONS.md` records each decision Jon makes: what was decided, what was set aside and the reason if he gave one. An agent may draft an entry but never decides or approves one. It starts with the decisions below.
 - **OWN-5** Jon records three approvals as Git tags signed with a passphrase-protected SSH key that no agent holds: `spec-approved` for what is to be built, `setup-complete` before the build starts, and `accepted` on the merge commit. A change to a locked document needs a new signed approval, tagged `spec-approved-2` and so on, and the latest one counts. The builder does not start without the first two, and the product is not accepted without the last.
@@ -124,6 +125,7 @@ Decisions made while writing version 1.0:
 | The calculators are checked by an independent Python model | The builder's tests alone |
 | One GitHub account, as this is an experiment | A separate builder account |
 | A product constitution binds everyone | The specification alone |
+| One macOS account, with the independent model written after the build | A second account for the builder |
 
 ## 2. Product
 
@@ -397,7 +399,7 @@ Retries belong to the client. The service calls nothing else and never retries.
 - **OBS-10** Durations are measured with a monotonic clock, at finer than millisecond resolution.
 - **OBS-11** Worker utilisation: the share of each sample interval that each calculation worker is busy, shown with queue wait per lane.
 - **OBS-12** Network thread load, from the Tokio runtime's own metrics: busy share per thread and tasks waiting.
-- **OBS-13** During volume tests, per-core CPU use and thermal pressure are recorded with `powermetrics`. It needs administrator rights, so Jon runs the command in `SETUP.md`; no code written by the builder runs in Jon's account.
+- **OBS-13** During volume tests, per-core CPU use and thermal pressure are recorded with `powermetrics`. It needs administrator rights, so Jon runs the command in `SETUP.md`; the builder never uses `sudo`.
 
 ### Write-behind logging
 
@@ -443,7 +445,7 @@ Writing logs must never hold up a request.
 
 - **DEP-6** A set-up check confirms the three plugins, their versions and their published SHA-256 checksums, and that Python 3.12 or later is present. If anything is missing or different, the build stops with a clear message; it never skips the check.
 - **DEP-7** All Python, bash and Markdown files must conform. The checkers run before each commit and in the full gate (LOC-4), and any exit code other than 0 blocks. Fix the file: the checkers have no waivers, so a wrong rule is fixed in a new checker release, and moving to it needs Jon's approval (AGT-6).
-- **DEP-8** Each plugin is installed from a clone of the repository at its release tag, as `SETUP.md` step 6 shows.
+- **DEP-8** Each plugin is installed from a clone of the repository at its release tag, as `SETUP.md` step 4 shows.
 - **DEP-9** These tools are also installed before work starts, at versions recorded in `config/tools.yaml`. The set-up check (DEP-6) confirms every one:
 
 | Group | Tools |
@@ -466,7 +468,7 @@ Writing logs must never hold up a request.
 - **BLD-4** Releases use semantic versioning and are tagged.
 - **BLD-5** Pin the Lean, Aeneas and Charon versions, as well as Rust.
 - **BLD-6** Start-up rule: until AS-04a is complete, a ticket commits when the checks that exist so far pass. AS-04a then runs both agents over every earlier commit, and their findings are fixed before the next ticket. From then on BLD-2 applies in full.
-- **BLD-7** One GitHub account is used, as this is an experiment. The builder's token has no administration rights. Branch protection on `main` requires a pull request, the required checks and no force push. Permission rules and hooks block the builder from merging or pushing to `main`. GitHub cannot tell the builder from Jon, so these are barriers, not proof, and `REPORT.md` says so.
+- **BLD-7** One GitHub account is used, as this is an experiment. The builder runs in Jon's macOS account, with its token set only in its own terminal. The builder's token has no administration rights. Branch protection on `main` requires a pull request, the required checks and no force push. Permission rules and hooks block the builder from merging or pushing to `main`. GitHub cannot tell the builder from Jon, and the builder can reach whatever Jon's account can, so these are barriers, not proof, and `REPORT.md` says so.
 
 ### Local deployment and pre-merge gate
 
@@ -495,9 +497,9 @@ Writing logs must never hold up a request.
 
 ### Before the build
 
-- **SET-1** `SETUP.md` is completed before the build starts. It covers the accounts, tools, plugins, certificates, GitHub access and the shared folder. `START.md` holds the opening prompts. Both are part of this specification.
+- **SET-1** `SETUP.md` is completed before the build starts. It covers the tools, plugins, certificates, GitHub access and the local folder. `START.md` holds the opening prompts. Both are part of this specification.
 - **SET-2** Where an instruction in `SETUP.md` is wrong or incomplete, it is corrected there and committed.
-- **SET-3** Set-up is complete only when `scripts/verify-setup.sh` passes in both accounts and Jon has signed `setup-complete`, whose message holds both reports. The script and `runtime.sh`, taken from the standards checker repository under Apache-2.0 and named in `NOTICE`, are check files in the locked record.
+- **SET-3** Set-up is complete only when `scripts/verify-setup.sh` passes and Jon has signed `setup-complete`, whose message holds its report. The script and `runtime.sh`, taken from the standards checker repository under Apache-2.0 and named in `NOTICE`, are check files in the locked record.
 
 ## 10. Code standards
 
@@ -684,7 +686,7 @@ The Python reference in section 11.2 is written by the builder, so it does not c
 | Python model (IND-1) | Second check, written by a separate agent |
 
 - **IND-1** The project writes an independent Python model to verify the calculators, using only the standard library (`fractions`, `math.isqrt`). A separate agent writes it in a fresh context from sections 5 and 6 only, without access to the service's code or tests.
-- **IND-2** The model (`model/`), its data and expected results (`testdata/expected/`) are committed to a `model` branch of the same repository before the first comparison. That branch is not pushed until the build is complete (IND-16).
+- **IND-2** The model (`model/`), its data and expected results (`testdata/expected/`) are committed to a `model` branch of the same repository before the first comparison. It is written only when the build is complete (IND-16) and is not pushed until it is merged (IND-18).
 - **IND-3** It uses no floating point, so no `statistics` functions that return `float`. Read data as text into `Fraction`. A spreadsheet may also be used to check small cases by eye, within its floating point precision; it is not the model of record.
 - **IND-4** Data covers hand-picked edge cases, seeded random arrays at several sizes and scales, and the real weather data in section 11.8.
 - **IND-5** Every value matches exactly at the output places. Each difference is traced to the service, the model or an unclear definition, and recorded.
@@ -698,9 +700,9 @@ The Python reference in section 11.2 is written by the builder, so it does not c
 - **IND-13** Mode is checked with Python's `statistics.multimode`, treating "every value occurs once" as empty to match section 5.
 - **IND-14** Every value must agree across the Rust calculators, Maxima and the Python model. Where they differ, the definition in section 5 decides, not a majority.
 - **IND-15** Most Maxima cases use up to 2,500 values, with at least one of 100,000, which took about 2 minutes in a trial. Maxima runs as a separate tool and is not bundled.
-- **IND-16** The builder runs under a separate macOS account of type Standard, not administrator, with its own clone, which never holds the `model` branch before the merge (IND-18). The project folder in Jon's account is private to Jon (`chmod 700`). The builder is not given Jon's login or keys, only a GitHub token limited to this repository, without administration rights (BLD-7). A check run from the builder's account confirms that opening Jon's folder is refused.
-- **IND-17** A script in Jon's account puts inputs in `/Users/Shared/stat-calcs/inputs`. The builder's harness writes its results to `outputs`. The script compares them and writes to `verdicts` only a pass, or the failing case, series and field. No code written by the builder runs in Jon's account.
-- **IND-18** When the build is complete and the full gate has passed once, with comparisons made through the shared folder, Jon merges the `model` branch into the feature branch and pushes it, keeping its history. The full gate then runs again on that commit in the builder account. A later change needs the gate run again, with a new seed (IND-19).
+- **IND-16** The model and the expected results are written only after every calculator is complete and passes the builder's own tests and proofs. A fresh Claude session writes them in a separate clone of `main`, which holds no service code. They do not exist while the builder writes the calculators. This independence rests on the order of work and a fresh context, not on access control, because both run in Jon's account.
+- **IND-17** The comparison script, part of the model, puts inputs in `~/stat-calcs-local/inputs`. The builder's harness writes its results to `outputs`. The script compares them and writes to `verdicts` only a pass, or the failing case, series and field.
+- **IND-18** When the build is complete and the full gate has passed once, with comparisons made through the local folder, Jon merges the `model` branch from its clone into the feature branch and pushes it, keeping its history. The full gate then runs again on that commit. A later change needs the gate run again, with a new seed (IND-19).
 - **IND-19** The full gate also compares all three sources on fresh random data, never seen during the build. The seed is chosen when the gate runs and recorded, so the run can be repeated. A difference fails the gate.
 
 #### Validation strategy
@@ -708,9 +710,9 @@ The Python reference in section 11.2 is written by the builder, so it does not c
 - **IMV-1** `MODEL-VALIDATION.md` is drafted with the design and test documents, before any calculator is written.
 - **IMV-2** It says what independence means here, who or what produced each source, what each one covers, and what they share that could hide a common error.
 - **IMV-3** It lists, for each value in section 5, the sources that check it, the data used and the pass rule, with no value left to the builder's reference alone.
-- **IMV-4** It sets how data is chosen, when expected results are fixed, how the builder is kept from them, and how differences are investigated.
+- **IMV-4** It sets how data is chosen, when expected results are fixed, how the order of work keeps them from the builder, and how differences are investigated.
 - **IMV-5** It explains how this evidence combines with the Lean proofs, tests and mutation testing, and what remains unproven.
-- **IMV-6** `DESIGN.md` includes the validation tools and data flow, `TEST-STRATEGY.md` includes the checks, and `DELIVERY.md` has tickets for them. Each calculator is compared as it is completed, not only at the end.
+- **IMV-6** `DESIGN.md` includes the validation tools and data flow, `TEST-STRATEGY.md` includes the checks, and `DELIVERY.md` has tickets for them. The comparison runs when all calculators are complete (IND-16).
 
 ### 11.7 Mutation testing
 
@@ -753,7 +755,7 @@ Plain files under version control; no database. The service itself still stores 
 - **DAT-3** A script turns raw data into cleaned data, so it can be rebuilt.
 - **DAT-4** Each comparison row holds the date, both daily means, the difference, the correlation or `CONSTANT_SERIES`, and whether the independent sources agreed.
 - **DAT-5** `run.json` records the UTC start and finish, service version, commit ID, Maxima and Python versions and the data checksums. A run never overwrites an earlier one.
-- **DAT-6** The builder has no access to the expected results until the build is complete (IND-16). The comparison tells it only which case and value failed.
+- **DAT-6** Expected results do not exist until the build is complete (IND-16). After that the builder is instructed not to read them, and the comparison tells it only which case and value failed.
 - **DAT-7** Run results are not committed. Those for a release are attached to the GitHub release; other runs stay on the Mac. No keys or secrets are saved with them.
 - **DAT-8** Each input case is `<case>.csv`, with columns `x,y`, and `<case>.json`, with `scale_x` and `scale_y`. Each output is `<case>.csv` with columns `series,field,value`: series `x`, `y` or `both`, field names from API-9, values as decimal text at their output places, modes joined by `;` and empty when there is none, and `CONSTANT_SERIES` for an undefined correlation.
 
@@ -834,8 +836,8 @@ A script decides each of these, and a failure blocks the merge. No agent can ove
 
 - **GRD-9** `scripts/verify-release.sh`, run from a clean checkout, checks GRD-1 to GRD-8, GRD-13 and GRD-14 (the product) and PRC-1 to PRC-9 (the process) against the gate record, Git history and issue records. It prints each result, then `COMPLETE` or `NOT DONE` for each of the two.
 - **GRD-10** Each guardrail is shown to fail on a planted breach before it is relied on.
-- **GRD-11** Jon keeps his own copy of the locked checksums, taken at approval, and checks them in his account before merging, so the builder cannot change both a check and its record.
-- **GRD-12** `REPORT.md` states what these checks do not establish: proofs cover the calculation core only, the rest is tested, and security testing cannot show there are no flaws.
+- **GRD-11** Jon keeps his own copy of the locked checksums, taken at approval, and checks them in his account before merging, so a change to both a check and its record is noticed. The builder runs in the same macOS account, so this is a barrier, not proof.
+- **GRD-12** `REPORT.md` states what these checks do not establish: proofs cover the calculation core only, the rest is tested, security testing cannot show there are no flaws, and the builder was not isolated from Jon's account.
 
 ### Lifecycle guardrails
 
@@ -849,7 +851,7 @@ These show the product was built the right way. A script decides each from Git h
 | PRC-4 | Tickets followed the workflow | Each passed through In progress, Checking and Done (TRK-3), with every block and failure explained |
 | PRC-5 | Work was checked before commit | Every commit has passing script results and both agent verdicts, including the start-up commits (BLD-6) |
 | PRC-6 | Commits are well formed | Each names its ticket and requirements, holds its tests and documents, and is within REV-1 |
-| PRC-7 | Validation was independent and early | The model was committed before the first comparison, and each calculator was compared when completed |
+| PRC-7 | Validation was independent | The model was written after the last calculator, from `main` only, and committed before the first comparison |
 | PRC-8 | History is intact | No force push, squash or rewritten commit, and recorded commit IDs exist |
 | PRC-9 | Departures were agreed | Every departure from this spec or the plan is in `DEVIATIONS.md` with its reason and Jon's decision |
 
@@ -989,7 +991,7 @@ Outcome: the pipeline, documents and main risks are settled before feature code.
 - Depends on: AS-08
 - Steps: write `DELIVERY.md` from section 16, the design and the test strategy.
 - Expected: the remaining work is planned in small, ordered tickets.
-- Accept when: DEL-1 to DEL-4, TRK-1 to TRK-6 and IMV-6 met.
+- Accept when: DEL-1 to DEL-4 and TRK-1 to TRK-6 met.
 
 **AS-08b README draft**
 
@@ -1030,12 +1032,12 @@ Outcome: the pipeline, documents and main risks are settled before feature code.
 
 Outcome: the mean of x and y, proven, served and callable.
 
-**AS-11a Independent sources**
+**AS-11a Weather data**
 
 - Depends on: AS-08a, AS-11b
-- Steps: the model and comparison script exist from the pre-step (`START.md` prompt 1); download the weather data in full; Jon's script computes the expected weather results.
-- Expected: both sources are ready, and agree with each other, before the first calculator.
-- Accept when: IND-1 to IND-4, IND-6 for both sources, IND-9 to IND-13, IND-16, IND-17, WX-1, WX-3, WX-4, WX-8, DAT-1 to DAT-3, DAT-6 and DAT-8 met; a planted attempt by the builder to read the model fails.
+- Steps: download the weather data in full, clean it and record its checksums.
+- Expected: the showcase data is saved and repeatable.
+- Accept when: WX-1, WX-3, WX-4, WX-8 and DAT-1 to DAT-3 met.
 
 **AS-12 Input conversion**
 
@@ -1060,10 +1062,10 @@ Outcome: the mean of x and y, proven, served and callable.
 
 **AS-15 Sum, mean and rounding**
 
-- Depends on: AS-11a, AS-13, AS-14
+- Depends on: AS-13, AS-14
 - Steps: write calculators and output rounding; prove them.
 - Expected: an exact mean.
-- Accept when: ACC-1 to ACC-3, CAL-3, CAL-4 met; the harness (IND-8) runs and the mean agrees with both sources.
+- Accept when: ACC-1 to ACC-3, CAL-3, CAL-4 met; DAT-8 met; the harness (IND-8) runs and the mean agrees with the builder's reference.
 
 **AS-16 Configuration file**
 
@@ -1088,7 +1090,7 @@ Outcome: the mean of x and y, proven, served and callable.
 
 ### 16.3 Increment 2: remaining values
 
-Outcome: every result, one calculator at a time. Each ticket adds its response field, unit and differential tests, and proof, and is compared with both independent sources (IND-14).
+Outcome: every result, one calculator at a time. Each ticket adds its response field, unit and differential tests, and proof. The independent sources are compared later, in AS-40a.
 
 **AS-19 Minimum, maximum and sorting**
 
@@ -1273,9 +1275,9 @@ Outcome: evidence that the service meets this spec.
 **AS-40a Independent validation**
 
 - Depends on: AS-11a, AS-40
-- Steps: ask Jon to merge the `model` branch (IND-18); run the full comparison of the release build's calculators, including the largest case, the weather data and fresh random data; record the results.
+- Steps: mark Blocked and ask Jon to have the model written (`START.md` prompt 2); run the comparison of the release build's calculators, including the largest case and the weather data, and fix any difference; ask Jon to merge the `model` branch (IND-18); run the full gate with fresh random data; record the results.
 - Expected: the calculations are confirmed by sources the builder did not write.
-- Accept when: IND-1 to IND-19 met.
+- Accept when: IND-1 to IND-19, DAT-6 and IMV-6 met.
 
 **AS-40b Weather showcase**
 
