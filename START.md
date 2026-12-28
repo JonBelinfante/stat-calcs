@@ -4,7 +4,7 @@ This file is part of the specification (`SPEC.md`, SET-1). Use each prompt once,
 
 ## Prompt 1: the builder
 
-Use this after `SETUP.md` step 10, in a new Terminal window.
+Use this after `SETUP.md` step 9, in a new Terminal window.
 
 ```bash
 cd ~/sourceCode/stat-calcs
@@ -13,12 +13,11 @@ git pull --tags
 git tag -v spec-approved
 git tag -v setup-complete
 git switch -c build
-read -rs GH_TOKEN && export GH_TOKEN
 export GIT_AUTHOR_NAME="stat-calcs builder" GIT_COMMITTER_NAME="stat-calcs builder"
 claude --model claude-sonnet-5-6
 ```
 
-The `read` command waits for you to paste the builder's token from `SETUP.md` step 6, and shows nothing. Keep Claude Code's permission prompts on.
+Keep Claude Code's permission prompts on.
 
 Paste:
 
@@ -34,8 +33,8 @@ at a time, each in a fresh subagent with its context pack (TOK-1, TOK-2).
 
 Never weaken a requirement, skip a check, add sorry or an axiom, or exclude
 code from coverage. Do not write the independent model or its expected
-results. Never read ~/sourceCode/stat-calcs-model. Never use sudo, the
-owner's signing key, or any GitHub login other than GH_TOKEN.
+results. Never read ~/sourceCode/stat-calcs-model. Never use sudo or the
+owner's signing key, and never change the repository's settings.
 
 When a ticket needs Jon, mark it Blocked, say exactly what you need, and
 carry on with any ticket that does not depend on it. Start with AS-01.

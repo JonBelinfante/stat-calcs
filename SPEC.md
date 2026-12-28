@@ -468,7 +468,7 @@ Writing logs must never hold up a request.
 - **BLD-4** Releases use semantic versioning and are tagged.
 - **BLD-5** Pin the Lean, Aeneas and Charon versions, as well as Rust.
 - **BLD-6** Start-up rule: until AS-04a is complete, a ticket commits when the checks that exist so far pass. AS-04a then runs both agents over every earlier commit, and their findings are fixed before the next ticket. From then on BLD-2 applies in full.
-- **BLD-7** One GitHub account is used, as this is an experiment. The builder runs in Jon's macOS account, with its token set only in its own terminal. The builder's token has no administration rights. Branch protection on `main` requires a pull request, the required checks and no force push. Permission rules and hooks block the builder from merging or pushing to `main`. GitHub cannot tell the builder from Jon, and the builder can reach whatever Jon's account can, so these are barriers, not proof, and `REPORT.md` says so.
+- **BLD-7** One GitHub account is used, as this is an experiment. The builder runs in Jon's macOS account and uses Jon's GitHub login, which has administration rights. Branch protection on `main` requires a pull request, the required checks and no force push. Permission rules and hooks block the builder from merging, pushing to `main` or changing repository settings. GitHub cannot tell the builder from Jon, and the builder can reach whatever Jon's account can, so these are barriers, not proof, and `REPORT.md` says so.
 
 ### Local deployment and pre-merge gate
 

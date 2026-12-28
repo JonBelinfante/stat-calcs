@@ -14,11 +14,10 @@ fi
 shopt -s inherit_errexit
 export LC_COLLATE=C
 
-# Environment: REPOSITORY, LOCAL_DIR, GH_TOKEN, HOME and USER are required.
+# Environment: REPOSITORY, LOCAL_DIR, HOME and USER are required.
 # RUN_LOG_DIR defaults to the temporary directory.
 readonly REPOSITORY="${REPOSITORY:-}"
 readonly LOCAL_DIR="${LOCAL_DIR:-}"
-readonly GH_TOKEN="${GH_TOKEN:-}"
 readonly HOME="${HOME:-}"
 readonly USER="${USER:-}"
 
@@ -38,7 +37,6 @@ Check the set-up and write a report. Change nothing else.
 Environment:
   REPOSITORY     GitHub repository as account/name (required)
   LOCAL_DIR      local folder for certificates and comparisons (required)
-  GH_TOKEN       the builder's GitHub token (required)
   RUN_LOG_DIR    directory for this run's log file (default: temporary directory)
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
@@ -52,9 +50,6 @@ check_environment() {
   fi
   if [[ -z "${LOCAL_DIR}" ]]; then
     die 2 'LOCAL_DIR must be set'
-  fi
-  if [[ -z "${GH_TOKEN}" ]]; then
-    die 2 'GH_TOKEN must be set'
   fi
   if [[ -z "${HOME}" ]]; then
     die 2 'HOME must be set'
@@ -237,22 +232,6 @@ report_builder_tools() {
   [[ -x "${HOME}/aeneas/charon/bin/charon" ]] || record_failure "${report}" 'Charon is built'
 }
 
-# Check what the builder's token may do.
-report_builder_token() {
-  local report="${1:?report required}"
-  local answer
-
-  log INFO 'checking the builder token'
-  git -C "${PROJECT_DIR}" push --dry-run origin HEAD:refs/heads/setup-probe > /dev/null 2>&1 ||
-    record_failure "${report}" 'token can push'
-  if answer="$(gh api "repos/${REPOSITORY}/branches/main/protection" 2>&1)"; then
-    record_failure "${report}" 'token cannot administer the repository'
-  else
-    [[ "${answer}" == *'not accessible'* ]] ||
-      record_failure "${report}" 'token cannot administer the repository'
-  fi
-}
-
 # Run every check.
 run_checks() {
   local report="${1:?report required}"
@@ -270,7 +249,6 @@ run_checks() {
   report_github "${report}"
   report_certificates "${report}"
   report_builder_tools "${report}"
-  report_builder_token "${report}"
 }
 
 # Write the report and fail if any check failed.

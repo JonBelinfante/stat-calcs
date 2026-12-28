@@ -10,7 +10,6 @@ It has not yet been run on a clean Mac. Where a command fails, correct this file
 | --- | --- |
 | A public GitHub repository named `stat-calcs` | Holds the specification and, later, the product |
 | `~/stat-calcs-local` | Holds certificates, measurements and comparison files |
-| A limited GitHub token | Used by the builder |
 
 Allow plenty of free disk space. The Rust, proof and monitoring tools are large.
 
@@ -34,10 +33,13 @@ Check the two versions that matter most. Bash must be 5.0 or later, and Python 3
 
 ## Step 2: Create the repository
 
+The builder uses your GitHub login. The `refresh` command below lets it add GitHub Actions files and manage the Projects board.
+
 Create a public repository named `stat-calcs` on GitHub, with no starting files. Then add the four documents, replacing `YOUR-ACCOUNT` with your GitHub name.
 
 ```bash
 gh auth login
+gh auth refresh -s workflow,project
 mkdir -p ~/sourceCode/stat-calcs
 cd ~/sourceCode/stat-calcs
 git init -b main
@@ -149,30 +151,7 @@ cat backends/lean/lean-toolchain
 
 The last three commands show the Aeneas commit, the Charon commit and the Lean version. The builder reads them from `~/aeneas` and records them in `config/tools.yaml` (BLD-5), so note them only as a backup. Do not update `~/aeneas` after building it.
 
-## Step 6: Create the builder's GitHub token
-
-On GitHub, create a **fine-grained token** limited to `stat-calcs`, with these permissions:
-
-| Permission | Access |
-| --- | --- |
-| Contents | Read and write |
-| Issues | Read and write |
-| Pull requests | Read and write |
-| Commit statuses | Read and write |
-| Workflows | Read and write |
-| Actions | Read |
-
-Do not grant **Administration**. Store the token in your password manager. Then let Git use whichever GitHub login is active:
-
-```bash
-gh auth setup-git
-```
-
-The builder's terminal sets the token as `GH_TOKEN`, which replaces your own login in that terminal only. Do not run `gh auth login` with it.
-
-The builder runs in your macOS account, so it can reach whatever you can. The token and Claude Code's permission prompts are barriers, not isolation.
-
-## Step 7: Sign your approval
+## Step 6: Sign your approval
 
 This records that you, not an agent, approved what is to be built. Create a signing key **with a passphrase**, and do not add it to `ssh-agent` or the Keychain:
 
@@ -195,7 +174,7 @@ git tag -v spec-approved
 
 The last command must report a good signature. Run these yourself, outside Claude Code.
 
-## Step 8: Prepare GitHub
+## Step 7: Prepare GitHub
 
 In `claude`, run `/install-github-app` and select `stat-calcs`. It sets up Claude's access for the final review (DEP-10).
 
@@ -206,12 +185,11 @@ In the repository settings:
 - When the builder asks (ticket AS-04), protect `main`: require a pull request and the status checks, block force pushes and do not allow bypassing.
 - For the Claude review check, choose the app that reports it as its required source.
 
-## Step 9: Check and sign off the set-up
+## Step 8: Check and sign off the set-up
 
-`scripts/verify-setup.sh` checks the set-up and writes a report. It changes nothing in the set-up. Open a new Terminal window, paste the token from step 6 after the first command, and then run the script.
+`scripts/verify-setup.sh` checks the set-up and writes a report. It changes nothing in the set-up.
 
 ```bash
-read -rs GH_TOKEN && export GH_TOKEN
 cd ~/sourceCode/stat-calcs
 git switch main && git pull --tags
 REPOSITORY=JonBelinfante/stat-calcs \
@@ -219,11 +197,11 @@ REPOSITORY=JonBelinfante/stat-calcs \
   "$(brew --prefix)/bin/bash" scripts/verify-setup.sh
 ```
 
-The run must end with `RESULT PASS`. For any `FAIL` line, correct the step it belongs to and run the check again. Do not edit the script or the report to get a pass. Then close that window, so that your own GitHub login applies again.
+The run must end with `RESULT PASS`. For any `FAIL` line, correct the step it belongs to and run the check again. Do not edit the script or the report to get a pass.
 
 The script cannot check these, so confirm each yourself:
 
-- Pull request creation is restricted to collaborators, and the Claude app is installed on the repository (step 8).
+- Pull request creation is restricted to collaborators, and the Claude app is installed on the repository (step 7).
 - Your Claude plan's usage limits are enough to start.
 
 ### Sign off
@@ -239,13 +217,13 @@ git tag -v setup-complete
 
 **Set-up is complete only when the last command reports a good signature.**
 
-## Step 10: Start the build
+## Step 9: Start the build
 
 1. Plug the Mac in, and keep it awake by running `caffeinate -dims` in a separate Terminal window.
 2. Check your Claude plan's usage limits.
 3. Follow the first prompt in `START.md`.
 
-## Step 11: Check the guardrails yourself
+## Step 10: Check the guardrails yourself
 
 When you approve the locked record (after AS-04a), save your own copy of the checksums:
 
@@ -273,7 +251,7 @@ git push origin accepted
 
 ## During the build
 
-You are needed only when a ticket is marked **Blocked**, to approve the locked record after AS-04a (step 11), to have the model written at AS-40a, and to merge at the end.
+You are needed only when a ticket is marked **Blocked**, to approve the locked record after AS-04a (step 10), to have the model written at AS-40a, and to merge at the end.
 
 ### The independent model
 
