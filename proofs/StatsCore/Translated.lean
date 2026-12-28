@@ -328,6 +328,114 @@ def rounding.divide_half_even
            ok (some i2)
       else ok (some quotient)
 
+/-- [stats_core::sorting::merge]: loop body 0:
+    Source: 'crates/stats-core/src/sorting.rs', lines 43:4-52:5 -/
+@[rust_loop_body]
+def sorting.merge_loop.body
+  (low : Slice Std.I64) (high : Slice Std.I64)
+  (iter : core.slice.iter.IterMut Std.I64)
+  (back : core.slice.iter.IterMut Std.I64 → core.slice.iter.IterMut Std.I64)
+  (from_low : Std.Usize) (from_high : Std.Usize) :
+  Result (ControlFlow ((core.slice.iter.IterMut Std.I64) ×
+    (core.slice.iter.IterMut Std.I64 → core.slice.iter.IterMut Std.I64) ×
+    Std.Usize × Std.Usize) (core.slice.iter.IterMut Std.I64))
+  := do
+  let (o, iter1, next_back) ← core.slice.iter.IteratorIterMut.next iter
+  match o with
+  | none => ok (done (let im := next_back iter1 none
+                      back im))
+  | some _ =>
+    let i := Slice.len high
+    if from_high = i
+    then
+      let slot ← Slice.index_usize low from_low
+      let from_low1 ← from_low + 1#usize
+      ok (cont (iter1, fun im => let im1 := next_back im (some slot)
+                                 back im1, from_low1, from_high))
+    else
+      let i1 := Slice.len low
+      if from_low < i1
+      then
+        let i2 ← Slice.index_usize low from_low
+        let i3 ← Slice.index_usize high from_high
+        if i2 <= i3
+        then
+          let from_low1 ← from_low + 1#usize
+          ok (cont (iter1,
+            fun im => let im1 := next_back im (some i2)
+                      back im1, from_low1, from_high))
+        else
+          let from_high1 ← from_high + 1#usize
+          ok (cont (iter1,
+            fun im => let im1 := next_back im (some i3)
+                      back im1, from_low, from_high1))
+      else
+        let slot ← Slice.index_usize high from_high
+        let from_high1 ← from_high + 1#usize
+        ok (cont (iter1,
+          fun im => let im1 := next_back im (some slot)
+                    back im1, from_low, from_high1))
+
+/-- [stats_core::sorting::merge]: loop 0:
+    Source: 'crates/stats-core/src/sorting.rs', lines 43:4-52:5 -/
+@[rust_loop]
+def sorting.merge_loop
+  (iter : core.slice.iter.IterMut Std.I64)
+  (back : core.slice.iter.IterMut Std.I64 → core.slice.iter.IterMut Std.I64)
+  (low : Slice Std.I64) (high : Slice Std.I64) (from_low : Std.Usize)
+  (from_high : Std.Usize) :
+  Result (core.slice.iter.IterMut Std.I64)
+  := do
+  loop
+    (fun (iter1, back1, from_low1, from_high1) => sorting.merge_loop.body low
+      high iter1 back1 from_low1 from_high1)
+    (iter, back, from_low, from_high)
+
+/-- [stats_core::sorting::merge]:
+    Source: 'crates/stats-core/src/sorting.rs', lines 39:0-53:1 -/
+def sorting.merge
+  (low : Slice Std.I64) (high : Slice Std.I64) (out : Slice Std.I64) :
+  Result (Slice Std.I64)
+  := do
+  let (iter, iter_mut_back) ← core.slice.Slice.iter_mut out
+  let back ← sorting.merge_loop iter (fun im => im) low high 0#usize 0#usize
+  ok (iter_mut_back back)
+
+/-- [stats_core::sorting::sort_into]:
+    Source: 'crates/stats-core/src/sorting.rs', lines 25:0-36:1 -/
+def sorting.sort_into
+  (source : Slice Std.I64) (out : Slice Std.I64) :
+  Result ((Slice Std.I64) × (Slice Std.I64))
+  := do
+  let i := Slice.len out
+  if i < 2#usize
+  then ok (source, out)
+  else
+    let i1 := Slice.len out
+    let middle ← i1 / 2#usize
+    let ((source_low, source_high), split_at_mut_back) ←
+      core.slice.Slice.split_at_mut source middle
+    let ((out_low, out_high), split_at_mut_back1) ←
+      core.slice.Slice.split_at_mut out middle
+    let (out_low1, source_low1) ← sorting.sort_into out_low source_low
+    let (out_high1, source_high1) ← sorting.sort_into out_high source_high
+    let out1 := split_at_mut_back1 (out_low1, out_high1)
+    let out2 ← sorting.merge source_low1 source_high1 out1
+    let source1 := split_at_mut_back (source_low1, source_high1)
+    ok (source1, out2)
+partial_fixpoint
+
+/-- [stats_core::sorting::sorted]:
+    Source: 'crates/stats-core/src/sorting.rs', lines 13:0-19:1
+    Visibility: public -/
+def sorting.sorted
+  (values : Slice Std.I64) : Result (alloc.vec.Vec Std.I64) := do
+  let spare ← alloc.slice.Slice.to_vec core.clone.CloneI64 values
+  let (s, _) ← lift (alloc.vec.Vec.deref_mut spare)
+  let (s1, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut spare)
+  let (_, s2) ← sorting.sort_into s s1
+  ok (deref_mut_back s2)
+
 /-- [stats_core::wide::{impl core::clone::Clone for stats_core::wide::Wide}::clone]:
     Source: 'crates/stats-core/src/wide.rs', lines 13:9-13:14
     Visibility: public -/

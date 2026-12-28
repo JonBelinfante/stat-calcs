@@ -123,9 +123,9 @@ So the core uses `for x in slice` or `while`, and not iterator adapters. STY-1 c
 | Ticket | Not proven | Risk |
 | --- | --- | --- |
 | AS-14 | Nothing of this slice. Addition or subtraction, if a calculator needs them; D and N fit in `i128`. | Low |
-| AS-19 and later | An ordering of up to 100,000 values, proven sorted and a rearrangement of the input, and fast enough. The median, mode and percentiles need it. | **High: the largest open proof risk** |
+| AS-19 and later | The order itself is proven and timed (AS-10a below). Still to prove: the sorted-values type and each calculator that reads it. | Low to moderate |
 | AS-24 | The link from the data to D and n(n−1), and their bounds. | Low |
-| AS-25 | The mean plus or minus k times sd is not a pure root. It is (C ± √R) / d and needs a signed rounding; R is below 2^164, so `floor_root` can take 4R. | Moderate |
+| AS-25 | The mean plus or minus k times sd is not a pure root and needs a signed rounding. The route is under AS-10a below. | Moderate |
 | AS-26 | The sign, `CONSTANT_SERIES`, and that the result lies in [−1, 1] (Cauchy–Schwarz). | Moderate |
 
 The time the functions take was not measured.
@@ -141,3 +141,87 @@ The time the functions take was not measured.
 | First run with nothing cached, and the hosted run | not observed |
 
 The translation is now 421 lines, over the 300 of REV-5, as expected of a generated file (DEV-12).
+
+### AS-10a: a proven sort (go or no-go)
+
+**Verdict: GO.** `sorting::sorted`, a merge sort of `i64` numerators, is proven to return its input in ascending order, each value as often as it was given, for every slice. It uses no `sorry` and no axiom beyond Lean's own three. On random input it takes about half of the time estimated for one request, so it is fast enough to carry on, not comfortably fast. The proof took one approach and no escalation. Getting the tactics through took many Lean builds, about a dozen for the last case of the merge loop alone: by builds that is more than the three attempts of TOK-8, by approaches it is one.
+
+#### The design
+
+Two copies of the input swap roles at each level of the recursion, so nothing is allocated per level. The merge makes one turn for each place of the output, so a wrong count gives a wrong answer and not an endless loop. There is no insertion sort for short runs and no shortcut for ordered input: both sides of such a branch sort correctly, so no test could catch its mutants (MUT-2).
+
+#### What is proven about the sort
+
+The theorems are in `proofs/StatsCore/Sorting.lean`.
+
+| Theorem | Statement |
+| --- | --- |
+| `merge_loop_spec`, `merge_spec` | With runs whose lengths add up to the output's, the output is the merge of the two runs. |
+| `ascending_merge` | The merge of two ascending runs is ascending. |
+| `sort_into_spec` | Given two slices with the same values, the second is left holding them in ascending order. |
+| `sorted_spec` | The answer is ascending and is a permutation of the input. |
+| `ascending_unique` | Only one list meets that description. |
+
+So there is no panic, no overflow and no failure to end in the Lean model, for every length, including all up to 100,000.
+
+**Not proven:** that the stack is deep enough (17 levels of recursion at 100,000 values; a unit test sorts that many), that memory can be allocated, and anything about speed. Aeneas models the standard library calls used (`to_vec`, `split_at_mut`, `iter_mut`); those models are trusted, not proven.
+
+#### Findings from the sort
+
+- `for x in &mut slice` translates only as an assumed axiom. `for x in slice.iter_mut()` has a model.
+- Recursion, `split_at_mut`, `to_vec` and a loop over `iter_mut` translate and are now proven. A recursive function becomes a `partial_fixpoint`, proven by strong induction on the length.
+- The library's `List.merge` and its lemmas give order and permutation. The loop invariant needs only that what is left to merge is the rest of the whole merge.
+- In a proof, `simp` did not reduce a `let (a, b) ←` of a finished step. Applying `WP.spec_bind` did.
+- All 22 mutants of the sort are caught, and none times out.
+
+#### Speed
+
+Measured on 28 December 2026 by a scratch program, not committed, that calls `stats_core::sorting::sorted` in a release build with Rust 1.101.0, on an Apple M2 with 8 cores, 4 of them performance cores, and 16 GB. Each thread sorts an x and a y array of 100,000 values one after the other, 100 times. The values are spread over ±10^12. Times are milliseconds **for the two sorts**, median and, in brackets, p99.
+
+| Input | 1 thread | 6 threads | 8 threads |
+| --- | --- | --- | --- |
+| Random | 12.0 (12.5) | 14.7 (19.0) | 17.0 (27.3) |
+| Sorted | 4.2 (4.3) | 4.8 (7.2) | 5.5 (12.3) |
+| Reversed | 3.2 (3.6) | 3.4 (6.6) | 4.2 (10.2) |
+| All equal | 4.2 (4.3) | 4.8 (7.5) | 5.7 (13.5) |
+| Ten distinct values | 6.7 (7.0) | 9.1 (16.9) | 9.3 (19.1) |
+| Random, standard `sort_unstable`, which Aeneas cannot model | 1.9 (2.1) | 2.3 (5.6) | 2.0 (8.6) |
+
+The Mac was not idle: the one-minute load average was 5 before the run and 6 after it.
+
+The budget is an estimate: VOL-03 allows 5 seconds for 1,000 requests, and with about 6 usable workers that is roughly 30 ms of worker time each, for decoding, hashing, conversion, both sorts and every calculator. The sorts take about 15 ms of it on random input. Nothing else has been measured, so **whether VOL-03 can be met is not known**. Sustained load and heat (PERF-2) were not tested.
+
+If the sort must be faster, the scratch trials, which time **one** random array on one thread, give the order of the choices:
+
+| Sort | Time | Proof |
+| --- | --- | --- |
+| This design | 6.0 ms | Done |
+| A new vector at every node | 8.3 ms | Not attempted |
+| Choosing with fewer branches | 5.2 ms, but twice as slow on ordered input | Not attempted |
+| Radix sort into 256 buckets, by bytes | 1.3 ms | Not attempted; needs a proof that each pass keeps the earlier order |
+
+#### Memory (PERF-4)
+
+By arithmetic, not measured: a sort of 100,000 values allocates two vectors of 800 kB. One is freed on return and one is the answer. A request's two sorted arrays are therefore 1.6 MB, plus 0.8 MB while sorting. With only 8 workers holding them that is about 20 MB. If all 1,000 requests in flight held their sorted arrays it would be 1.6 GB of the 8 GB, so the service should make them in the worker and drop them with the answer, and any cache of them needs its own limit.
+
+#### The route for the bands (AS-25)
+
+**Checked by reasoning only. Nothing is implemented or proven.** Write S for the sum of the numerators, D = nΣx² − S², and
+
+- P = 100 S (n − 1)
+- Q = 10^4 k² D n (n − 1), with k = 1 or 2
+- R = n (n − 1)
+
+A band in output units, that is scaled to `scale + 2` places, is (P ± √Q) / R, because P / R = 100 S / n and √Q / R = 100 k √(D / (n (n − 1))).
+
+With r = `floor_root(Q, 1)`:
+
+| Case | Answer |
+| --- | --- |
+| r² = Q | `divide_half_even(P ± r, R)` |
+| Otherwise, mean plus | `divide_half_even(2(P + r) + 1, 2R)` |
+| Otherwise, mean minus | `divide_half_even(2(P − r) − 1, 2R)` |
+
+When Q is not a square, √Q lies strictly between r and r + 1. R is even, so every point where the rounding changes, (m + ½) R, is an integer, and none lies between P + r and P + r + 1. The midpoint of that interval therefore rounds as the true value does. Its doubled form is odd, so it cannot tie. Minus is the same in mirror image.
+
+Sizes, with n at most 100,000 and numerators at most 10^12: |P| ≤ 10^24, Q ≤ 4 × 10^48 (162 bits), r ≤ 2 × 10^24, and the doubled numerator is below 10^25. All but Q and r² fit `i128`. Those two need `Wide`: form Q with `checked_mul`, and test r² = Q by comparing wide numbers. AS-25 also needs D ≥ 0 proven before it can be made wide.

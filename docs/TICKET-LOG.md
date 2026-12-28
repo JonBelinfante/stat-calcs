@@ -25,3 +25,7 @@ Each change of ticket state. Times are UTC.
 | AS-10 | To do | In progress | 2026-12-28T19:48:54.000Z | Work started | Time the context pack was written. |
 | AS-10 | In progress | Checking | 2026-12-28T20:13:14.655Z | Checks started | |
 | AS-10 | Checking | Done | 2026-12-28T20:15:12.848Z | GO: the build passed with every mutant and proof on the uncommitted tree; hosted run not yet observed | 1 attempt. |
+| AS-10 | Done | Done | 2026-12-28T21:22:33.413Z | Pushed; hosted run 52382964432 failed twice because GitHub assigned no macOS runner, so no hosted check ran | Note only, no state change. Commit a7cadb5; 1 attempt; 268222 tokens; high effort. Breach tests passed (44 cases) on the clean tree. |
+| AS-10a | To do | In progress | 2026-12-28T21:22:33.430Z | Work started | Time the context pack was written. |
+| AS-10a | In progress | Checking | 2026-12-28T22:51:19.168Z | Checks started | |
+| AS-10a | Checking | Done | 2026-12-28T22:53:27.352Z | GO: the build passed with every mutant and proof on the uncommitted tree; breach tests and hosted run not yet observed | 1 approach, with many proof builds on one case (see `DESIGN.md`); no escalation. |

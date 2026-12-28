@@ -15,7 +15,14 @@ Short state for the next ticket (TOK-1).
 - The verdict is GO. `DESIGN.md` has the evidence, the STY-2 findings, the traps and what is unproven; read it before writing core code.
 - The core has `wide::Wide` (320 bits, `checked_mul`, `at_most`) and `roots::{floor_root, rounded_root}`, all proven. AS-14 adds only what a calculator needs.
 - No `for i in 0..n`, no iterator adapters, no `?`, and no standard sort in the core: Aeneas cannot take them.
-- AS-19 and the order-based calculators need their own proven sort. This is the largest open proof risk.
+- AS-19 and the order-based calculators need their own proven sort. AS-10a has since proven one.
+
+## After AS-10a
+
+- The verdict is GO. The core has `sorting::sorted`, proven in `proofs/StatsCore/Sorting.lean`. AS-19 builds on it.
+- Two sorts of 100,000 random values take about 12 ms on one thread and 17 ms with 8 threads, of an estimated 30 ms for a request. Measure whole requests before relying on VOL-03; `DESIGN.md` has the faster choices.
+- `for x in &mut slice` gives an axiom in the translation; use `iter_mut()`.
+- The route for the bands of AS-25 is in `DESIGN.md`, unproven.
 
 ## Proofs
 
@@ -93,5 +100,5 @@ It is not a step of the build, because it runs the build itself. The gate scenar
 - Tool versions are compared exactly. An update to any tool, including Claude Code's own automatic update, stops the build until Jon approves and the new version is recorded.
 - A Homebrew Rust is installed too. The build uses the pinned `rustup` toolchain whatever `PATH` says; a `cargo` command typed by hand may not.
 - BLD-1, SET-3 and DEP-7 are only partly met; see `TRACE.md`.
-- DEV-1 in `DEVIATIONS.md` is decided. DEV-2 to DEV-12 await Jon.
+- DEV-1 in `DEVIATIONS.md` is decided. DEV-2 to DEV-13 await Jon.
 - `deny.toml` allows MIT and Apache-2.0 only; a later dependency under another licence needs a stated reason. The licence files (OSS-1) and `CITATION.cff` (OSS-6) do not exist yet.
