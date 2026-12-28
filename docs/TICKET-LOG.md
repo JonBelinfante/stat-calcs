@@ -21,3 +21,7 @@ Each change of ticket state. Times are UTC.
 | AS-09 | To do | In progress | 2026-12-28T18:00:40.000Z | Work started | Time the context pack was written. |
 | AS-09 | In progress | Checking | 2026-12-28T18:51:19.668Z | Checks started | |
 | AS-09 | Checking | Done | 2026-12-28T19:10:43.815Z | Build and every planted breach passed on the uncommitted tree; hosted run with proofs not yet observed | 1 attempt. The proof step adds about 20 s, or 3 minutes with no cache. |
+| AS-09 | Done | Done | 2026-12-28T19:48:54.516Z | Pushed; the hosted run 52369567177 passed, proofs included | Note only, no state change. Commit 8cdac70; 1 attempt; 101941 tokens; high effort. |
+| AS-10 | To do | In progress | 2026-12-28T19:48:54.000Z | Work started | Time the context pack was written. |
+| AS-10 | In progress | Checking | 2026-12-28T20:13:14.655Z | Checks started | |
+| AS-10 | Checking | Done | 2026-12-28T20:15:12.848Z | GO: the build passed with every mutant and proof on the uncommitted tree; hosted run not yet observed | 1 attempt. |

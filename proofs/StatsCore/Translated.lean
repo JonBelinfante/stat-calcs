@@ -20,6 +20,272 @@ set_option maxRecDepth 2048
 
 namespace stats_core
 
+/-- [stats_core::roots::Against]
+    Source: 'crates/stats-core/src/roots.rs', lines 6:0-10:1 -/
+@[discriminant isize]
+inductive roots.Against where
+| Under : roots.Against
+| Equal : roots.Against
+| Over : roots.Against
+
+/-- [stats_core::wide::borrows]:
+    Source: 'crates/stats-core/src/wide.rs', lines 86:0-88:1 -/
+def wide.borrows
+  («from» : Std.U64) (take : Std.U64) (borrowed : Bool) : Result Bool := do
+  if borrowed
+  then ok («from» <= take)
+  else ok («from» < take)
+
+/-- [stats_core::wide::Wide]
+    Source: 'crates/stats-core/src/wide.rs', lines 14:0-20:1
+    Visibility: public -/
+structure wide.Wide where
+  l0 : Std.U64
+  l1 : Std.U64
+  l2 : Std.U64
+  l3 : Std.U64
+  l4 : Std.U64
+
+/-- [stats_core::wide::{stats_core::wide::Wide}::at_most]:
+    Source: 'crates/stats-core/src/wide.rs', lines 75:4-82:5
+    Visibility: public -/
+def wide.Wide.at_most
+  (self : wide.Wide) (other : wide.Wide) : Result Bool := do
+  let borrow ← wide.borrows other.l0 self.l0 false
+  let borrow1 ← wide.borrows other.l1 self.l1 borrow
+  let borrow2 ← wide.borrows other.l2 self.l2 borrow1
+  let borrow3 ← wide.borrows other.l3 self.l3 borrow2
+  let b ← wide.borrows other.l4 self.l4 borrow3
+  ok (¬ b)
+
+/-- [stats_core::wide::BASE]
+    Source: 'crates/stats-core/src/wide.rs', lines 8:0-8:27 -/
+@[global_simps, irreducible]
+def wide.BASE : Result Std.U128 := 1#u128 <<< 64#i32
+
+/-- [stats_core::wide::LOW]
+    Source: 'crates/stats-core/src/wide.rs', lines 10:0-10:27 -/
+@[global_simps, irreducible]
+def wide.LOW : Result Std.U128 := do let i ← wide.BASE
+                                     i - 1#u128
+
+/-- [stats_core::wide::mac]:
+    Source: 'crates/stats-core/src/wide.rs', lines 91:0-94:1 -/
+def wide.mac
+  (acc : Std.U64) (a : Std.U64) (b : Std.U64) (carry : Std.U64) :
+  Result (Std.U64 × Std.U64)
+  := do
+  let i ← lift (core.convert.num.FromU128U64.from a)
+  let i1 ← lift (core.convert.num.FromU128U64.from b)
+  let i2 ← i * i1
+  let i3 ← lift (core.convert.num.FromU128U64.from acc)
+  let i4 ← i2 + i3
+  let i5 ← lift (core.convert.num.FromU128U64.from carry)
+  let total ← i4 + i5
+  let i6 ← wide.LOW
+  let i7 ← lift (total &&& i6)
+  let i8 ← lift (UScalar.cast .U64 i7)
+  let i9 ← wide.BASE
+  let i10 ← total / i9
+  let i11 ← lift (UScalar.cast .U64 i10)
+  ok (i8, i11)
+
+/-- [stats_core::wide::add_row]:
+    Source: 'crates/stats-core/src/wide.rs', lines 97:0-104:1 -/
+def wide.add_row
+  (acc : wide.Wide) (a : wide.Wide) (digit : Std.U64) :
+  Result (wide.Wide × Std.U64)
+  := do
+  let (l0, carry) ← wide.mac acc.l0 a.l0 digit 0#u64
+  let (l1, carry1) ← wide.mac acc.l1 a.l1 digit carry
+  let (l2, carry2) ← wide.mac acc.l2 a.l2 digit carry1
+  let (l3, carry3) ← wide.mac acc.l3 a.l3 digit carry2
+  let (l4, carry4) ← wide.mac acc.l4 a.l4 digit carry3
+  ok ({ l0, l1, l2, l3, l4 }, carry4)
+
+/-- [stats_core::wide::horner_step]:
+    Source: 'crates/stats-core/src/wide.rs', lines 107:0-123:1 -/
+def wide.horner_step
+  (acc : Option wide.Wide) (a : wide.Wide) (digit : Std.U64) :
+  Result (Option wide.Wide)
+  := do
+  match acc with
+  | none => ok none
+  | some acc1 =>
+    if acc1.l4 = 0#u64
+    then
+      let (sum, carry) ←
+        wide.add_row
+          {
+            l0 := 0#u64,
+            l1 := acc1.l0,
+            l2 := acc1.l1,
+            l3 := acc1.l2,
+            l4 := acc1.l3
+          } a digit
+      if carry = 0#u64
+      then ok (some sum)
+      else ok none
+    else ok none
+
+/-- [stats_core::wide::{stats_core::wide::Wide}::ZERO]
+    Source: 'crates/stats-core/src/wide.rs', lines 24:4-30:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def wide.Wide.ZERO : wide.Wide :=
+  { l0 := 0#u64, l1 := 0#u64, l2 := 0#u64, l3 := 0#u64, l4 := 0#u64 }
+
+/-- [stats_core::wide::{stats_core::wide::Wide}::checked_mul]:
+    Source: 'crates/stats-core/src/wide.rs', lines 64:4-71:5
+    Visibility: public -/
+def wide.Wide.checked_mul
+  (self : wide.Wide) (other : wide.Wide) : Result (Option wide.Wide) := do
+  let product ← wide.horner_step (some wide.Wide.ZERO) self other.l4
+  let product1 ← wide.horner_step product self other.l3
+  let product2 ← wide.horner_step product1 self other.l2
+  let product3 ← wide.horner_step product2 self other.l1
+  wide.horner_step product3 self other.l0
+
+/-- [stats_core::roots::square_against]:
+    Source: 'crates/stats-core/src/roots.rs', lines 13:0-30:1 -/
+def roots.square_against
+  (root : wide.Wide) (divisor : wide.Wide) (target : wide.Wide) :
+  Result roots.Against
+  := do
+  let o ← wide.Wide.checked_mul divisor root
+  let product ←
+    match o with
+    | none => ok none
+    | some once => wide.Wide.checked_mul once root
+  match product with
+  | none => ok roots.Against.Over
+  | some product1 =>
+    let b ← wide.Wide.at_most product1 target
+    if b
+    then
+      let b1 ← wide.Wide.at_most target product1
+      if b1
+      then ok roots.Against.Equal
+      else ok roots.Against.Under
+    else ok roots.Against.Over
+
+/-- [stats_core::wide::{stats_core::wide::Wide}::from_u128]:
+    Source: 'crates/stats-core/src/wide.rs', lines 43:4-51:5
+    Visibility: public -/
+def wide.Wide.from_u128 (value : Std.U128) : Result wide.Wide := do
+  let i ← wide.LOW
+  let i1 ← lift (value &&& i)
+  let i2 ← lift (UScalar.cast .U64 i1)
+  let i3 ← wide.BASE
+  let i4 ← value / i3
+  let i5 ← lift (UScalar.cast .U64 i4)
+  ok { l0 := i2, l1 := i5, l2 := 0#u64, l3 := 0#u64, l4 := 0#u64 }
+
+/-- [stats_core::wide::{stats_core::wide::Wide}::TWO_POW_128]
+    Source: 'crates/stats-core/src/wide.rs', lines 33:4-39:6 -/
+@[global_simps, irreducible]
+def wide.Wide.TWO_POW_128 : wide.Wide :=
+  { l0 := 0#u64, l1 := 0#u64, l2 := 1#u64, l3 := 0#u64, l4 := 0#u64 }
+
+/-- [stats_core::roots::floor_root]: loop body 0:
+    Source: 'crates/stats-core/src/roots.rs', lines 55:4-62:5
+    Visibility: public -/
+@[rust_loop_body]
+def roots.floor_root_loop.body
+  (target : wide.Wide) (divisor : wide.Wide) (root : Std.U128) (bit : Std.U128)
+  :
+  Result (ControlFlow (Std.U128 × Std.U128) Std.U128)
+  := do
+  if bit != 0#u128
+  then
+    let candidate ← root + bit
+    let w ← wide.Wide.from_u128 candidate
+    let against ← roots.square_against w divisor target
+    let b ←
+      match against with
+      | roots.Against.Under => ok false
+      | roots.Against.Equal => ok false
+      | roots.Against.Over => ok true
+    let root1 ← if b
+                  then ok root
+                  else ok candidate
+    let bit1 ← bit / 2#u128
+    ok (cont (root1, bit1))
+  else ok (done root)
+
+/-- [stats_core::roots::floor_root]: loop 0:
+    Source: 'crates/stats-core/src/roots.rs', lines 55:4-62:5
+    Visibility: public -/
+@[rust_loop]
+def roots.floor_root_loop
+  (target : wide.Wide) (divisor : wide.Wide) (root : Std.U128) (bit : Std.U128)
+  :
+  Result Std.U128
+  := do
+  loop
+    (fun (root1, bit1) => roots.floor_root_loop.body target divisor root1 bit1)
+    (root, bit)
+
+/-- [stats_core::roots::floor_root]:
+    Source: 'crates/stats-core/src/roots.rs', lines 45:0-64:1
+    Visibility: public -/
+def roots.floor_root
+  (target : wide.Wide) (divisor : wide.Wide) : Result (Option Std.U128) := do
+  let a ← roots.square_against wide.Wide.TWO_POW_128 divisor target
+  let b ←
+    match a with
+    | roots.Against.Under => ok false
+    | roots.Against.Equal => ok false
+    | roots.Against.Over => ok true
+  if b
+  then
+    let bit ← 1#u128 <<< 127#i32
+    let root ← roots.floor_root_loop target divisor 0#u128 bit
+    ok (some root)
+  else ok none
+
+/-- [stats_core::roots::nearest]:
+    Source: 'crates/stats-core/src/roots.rs', lines 90:0-103:1 -/
+def roots.nearest
+  (halves : Option Std.U128) (four : wide.Wide) (denominator : wide.Wide) :
+  Result (Option Std.U128)
+  := do
+  match halves with
+  | none => ok none
+  | some halves1 =>
+    let i ← halves1 % 2#u128
+    if i = 0#u128
+    then let i1 ← halves1 / 2#u128
+         ok (some i1)
+    else
+      let below ← halves1 / 2#u128
+      let w ← wide.Wide.from_u128 halves1
+      let a ← roots.square_against w denominator four
+      match a with
+      | roots.Against.Under => let i1 ← below + 1#u128
+                               ok (some i1)
+      | roots.Against.Equal =>
+        let i1 ← below % 2#u128
+        let i2 ← below + i1
+        ok (some i2)
+      | roots.Against.Over => let i1 ← below + 1#u128
+                              ok (some i1)
+
+/-- [stats_core::roots::rounded_root]:
+    Source: 'crates/stats-core/src/roots.rs', lines 81:0-87:1
+    Visibility: public -/
+def roots.rounded_root
+  (numerator : wide.Wide) (denominator : wide.Wide) :
+  Result (Option Std.U128)
+  := do
+  let w ← wide.Wide.from_u128 4#u128
+  let o ← wide.Wide.checked_mul numerator w
+  match o with
+  | none => ok none
+  | some four =>
+    let o1 ← roots.floor_root four denominator
+    roots.nearest o1 four denominator
+
 /-- [stats_core::rounding::calls_for_step]:
     Source: 'crates/stats-core/src/rounding.rs', lines 36:0-38:1 -/
 def rounding.calls_for_step
@@ -61,5 +327,95 @@ def rounding.divide_half_even
       then let i2 ← quotient - 1#i128
            ok (some i2)
       else ok (some quotient)
+
+/-- [stats_core::wide::{impl core::clone::Clone for stats_core::wide::Wide}::clone]:
+    Source: 'crates/stats-core/src/wide.rs', lines 13:9-13:14
+    Visibility: public -/
+def wide.Wide.Insts.CoreCloneClone.clone
+  (self : wide.Wide) : Result wide.Wide := do
+  ok self
+
+/-- Trait implementation: [stats_core::wide::{impl core::clone::Clone for stats_core::wide::Wide}]
+    Source: 'crates/stats-core/src/wide.rs', lines 13:9-13:14 -/
+@[reducible]
+def wide.Wide.Insts.CoreCloneClone : core.clone.Clone wide.Wide := {
+  clone := wide.Wide.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [stats_core::wide::{impl core::marker::Copy for stats_core::wide::Wide}]
+    Source: 'crates/stats-core/src/wide.rs', lines 13:16-13:20 -/
+@[reducible]
+def wide.Wide.Insts.CoreMarkerCopy : core.marker.Copy wide.Wide := {
+  cloneInst := wide.Wide.Insts.CoreCloneClone
+}
+
+/-- [stats_core::wide::{impl core::fmt::Debug for stats_core::wide::Wide}::fmt]:
+    Source: 'crates/stats-core/src/wide.rs', lines 13:22-13:27
+    Visibility: public -/
+def wide.Wide.Insts.CoreFmtDebug.fmt
+  (self : wide.Wide) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugU64 self.l0
+  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.l1
+  let dyn2 := Dyn.mk _ core.fmt.DebugU64 self.l2
+  let dyn3 := Dyn.mk _ core.fmt.DebugU64 self.l3
+  let dyn4 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.l4
+  core.fmt.Formatter.debug_struct_field5_finish f (toStr "Wide l0 l1 l2 l3 l4")
+    dyn dyn1 dyn2 dyn3 dyn4
+
+/-- Trait implementation: [stats_core::wide::{impl core::fmt::Debug for stats_core::wide::Wide}]
+    Source: 'crates/stats-core/src/wide.rs', lines 13:22-13:27 -/
+@[reducible]
+def wide.Wide.Insts.CoreFmtDebug : core.fmt.Debug wide.Wide := {
+  fmt := wide.Wide.Insts.CoreFmtDebug.fmt
+}
+
+/-- [stats_core::wide::{impl core::cmp::PartialEq<stats_core::wide::Wide> for stats_core::wide::Wide}::eq]:
+    Source: 'crates/stats-core/src/wide.rs', lines 13:29-13:38
+    Visibility: public -/
+def wide.Wide.Insts.CoreCmpPartialEqWide.eq
+  (self : wide.Wide) (other : wide.Wide) : Result Bool := do
+  if self.l0 = other.l0
+  then
+    if self.l1 = other.l1
+    then
+      if self.l2 = other.l2
+      then if self.l3 = other.l3
+           then ok (self.l4 = other.l4)
+           else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [stats_core::wide::{impl core::cmp::PartialEq<stats_core::wide::Wide> for stats_core::wide::Wide}]
+    Source: 'crates/stats-core/src/wide.rs', lines 13:29-13:38 -/
+@[reducible]
+def wide.Wide.Insts.CoreCmpPartialEqWide : core.cmp.PartialEq wide.Wide
+  wide.Wide := {
+  eq := wide.Wide.Insts.CoreCmpPartialEqWide.eq
+}
+
+/-- Trait implementation: [stats_core::wide::{impl core::marker::StructuralPartialEq for stats_core::wide::Wide}]
+    Source: 'crates/stats-core/src/wide.rs', lines 13:29-13:38 -/
+@[reducible]
+def wide.Wide.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq wide.Wide := {
+}
+
+/-- [stats_core::wide::{impl core::cmp::Eq for stats_core::wide::Wide}::assert_fields_are_eq]:
+    Source: 'crates/stats-core/src/wide.rs', lines 13:40-13:42
+    Visibility: public -/
+def wide.Wide.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : wide.Wide) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [stats_core::wide::{impl core::cmp::Eq for stats_core::wide::Wide}]
+    Source: 'crates/stats-core/src/wide.rs', lines 13:40-13:42 -/
+@[reducible]
+def wide.Wide.Insts.CoreCmpEq : core.cmp.Eq wide.Wide := {
+  partialEqInst := wide.Wide.Insts.CoreCmpPartialEqWide
+  assert_fields_are_eq := wide.Wide.Insts.CoreCmpEq.assert_fields_are_eq
+}
 
 end stats_core

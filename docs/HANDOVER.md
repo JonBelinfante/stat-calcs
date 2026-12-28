@@ -10,15 +10,24 @@ Short state for the next ticket (TOK-1).
 - AS-04 is Blocked until Jon protects `main`. See below.
 - The review checklist is `docs/REVIEW-CHECKLIST.md` (REV-7).
 
+## After AS-10
+
+- The verdict is GO. `DESIGN.md` has the evidence, the STY-2 findings, the traps and what is unproven; read it before writing core code.
+- The core has `wide::Wide` (320 bits, `checked_mul`, `at_most`) and `roots::{floor_root, rounded_root}`, all proven. AS-14 adds only what a calculator needs.
+- No `for i in 0..n`, no iterator adapters, no `?`, and no standard sort in the core: Aeneas cannot take them.
+- AS-19 and the order-based calculators need their own proven sort. This is the largest open proof risk.
+
 ## Proofs
 
 - `scripts/check-proofs.sh` translates the core, compares it with `proofs/StatsCore/Translated.lean`, builds the proofs and audits them. `DESIGN.md` says how and why.
 - After any change to the core's source, even a comment, run `bash scripts/check-proofs.sh --update`, then fix the proofs and commit both.
-- Each file under `proofs/StatsCore` is built and audited, imported or not. A warning is an error. Give each theorem a plain English statement above it (REV-6), and name its requirement.
-- `bash scripts/check-proofs.sh` alone takes about 20 seconds once `target/proof-cache` exists, and about 3 minutes without it. `cargo clean` deletes the cache; it is 2.3 GB, and the disk is nearly full (about 12 GB free on 28 December).
+- Each file under `proofs/StatsCore` is built and audited, imported or not. A Lean warning is an error; Lake's warning about importing a Mathlib module is not. Give each theorem a plain English statement above it (REV-6), and name its requirement.
+- `bash scripts/check-proofs.sh` alone takes about 50 seconds once `target/proof-cache` exists; without it, it took about 3 minutes before AS-10 and has not been timed since. `cargo clean` deletes the cache; it is 2.5 GB, and the disk is nearly full (about 11 GB free on 28 December).
+- `target/proofs/project` may name a cache elsewhere, left by a run with `PROOF_CACHE` set. Check `packagesDir` in its `lakefile.toml` before building there, or Lake compiles Mathlib from source.
 - To try a proof quickly, edit the copy in `target/proofs/project` and run `ELAN_TOOLCHAIN="$(< lean-toolchain)" CI=true lake build` there, then copy it back. The next check deletes that folder.
 - Never run `lake` or `elan` from another folder without naming the toolchain: elan downloads its default.
-- AS-10: `step*` handled the function's branches and `omega` the arithmetic. `proofs/StatsCore/Rounding.lean` is a worked example.
+- `step*` handles branches and `omega` the arithmetic. `Rounding.lean` and `Wide.lean` are worked examples; `Roots.lean` shows a loop.
+- If `step` fails on a `match` of a constant inside a `do` block, run `simp` first.
 
 ## Hooks and the command guard
 
@@ -84,5 +93,5 @@ It is not a step of the build, because it runs the build itself. The gate scenar
 - Tool versions are compared exactly. An update to any tool, including Claude Code's own automatic update, stops the build until Jon approves and the new version is recorded.
 - A Homebrew Rust is installed too. The build uses the pinned `rustup` toolchain whatever `PATH` says; a `cargo` command typed by hand may not.
 - BLD-1, SET-3 and DEP-7 are only partly met; see `TRACE.md`.
-- DEV-1 in `DEVIATIONS.md` is decided. DEV-2 to DEV-11 await Jon.
+- DEV-1 in `DEVIATIONS.md` is decided. DEV-2 to DEV-12 await Jon.
 - `deny.toml` allows MIT and Apache-2.0 only; a later dependency under another licence needs a stated reason. The licence files (OSS-1) and `CITATION.cff` (OSS-6) do not exist yet.
