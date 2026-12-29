@@ -41,3 +41,6 @@ Each change of ticket state. Times are UTC.
 | AS-11b | In progress | Checking | 2026-12-29T01:04:00.000Z | Findings recorded | Time approximate. |
 | AS-11b | Checking | Blocked | 2026-12-29T01:04:00.000Z | Jon must decide the data licence (DEV-18) and confirm the free API's terms fit (DEV-19); DEV-20 and DEV-21 also await him | The data has no gaps and the Heathrow source is usable. 1 attempt. |
 | AS-11b | Blocked | Blocked | 2026-12-29T08:42:52.000Z | Jon signed new wording (`spec-approved-4`), settling DEV-18 and DEV-20; DEV-19 and DEV-21 still await him | Note only, no state change. `spec-approved-3` also verifies but signs the wording before the change, because the commit failed; the newest tag counts. |
+| AS-11b | Blocked | In progress | 2026-12-29T08:44:37.000Z | Jon decided DEV-19 (non-commercial) and DEV-21 | |
+| AS-11b | In progress | Checking | 2026-12-29T08:44:37.000Z | Findings and decisions recorded | |
+| AS-11b | Checking | Done | 2026-12-29T08:44:37.000Z | WX-1 and the WX-7 source are confirmed, with the changes Jon signed (`spec-approved-4`) and DEV-19 and DEV-21 | 1 attempt. |

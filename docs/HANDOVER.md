@@ -32,12 +32,12 @@ Short state for the next ticket (TOK-1).
 ## After AS-11
 
 - `QUERY` works through `axum`, but only with `any` and a method test. `DESIGN.md` lists what AS-17 needs, including lost early refusals and the default body limit.
-- AS-17 is held by DEV-16: `cargo deny` fails the `axum` tree on two licences.
+- AS-17 adds BSD-3-Clause and Unicode-3.0 to `deny.toml` with the crates that need them (DEV-16, agreed).
 
 ## After AS-11b
 
 - The weather data for 2024 and 2025 has no gaps and one decimal place. `DESIGN.md` has the request URLs and findings.
-- AS-11b is Blocked on Jon. Do not start AS-11a or commit weather data until DEV-18 (CC BY-SA), DEV-19 (non-commercial terms) and DEV-20 (coordinates, elevation adjustment) are decided.
+- AS-11b is Done. Weather data is CC BY-SA 4.0 for London and CC BY 4.0 for Heathrow (WX-8), and the free Open-Meteo service is used because the project is non-commercial (DEV-19).
 - AS-40b must leave out model-filled Heathrow hours (DEV-21).
 
 ## Proofs
