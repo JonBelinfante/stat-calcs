@@ -24,6 +24,11 @@ Short state for the next ticket (TOK-1).
 - `for x in &mut slice` gives an axiom in the translation; use `iter_mut()`.
 - The route for the bands of AS-25 is in `DESIGN.md`, unproven.
 
+## After AS-10b
+
+- `scripts/verify-setup.sh` now imports `scripts/setup-checks.sh`; both are check files (SET-3). Jon still has to run `SETUP.md` step 8 himself (DEV-4). Agents never run it.
+- `SETUP.md` step 2 does not name the new file (DEV-15).
+
 ## Proofs
 
 - `scripts/check-proofs.sh` translates the core, compares it with `proofs/StatsCore/Translated.lean`, builds the proofs and audits them. `DESIGN.md` says how and why.

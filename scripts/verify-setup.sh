@@ -26,6 +26,7 @@ readonly SCRIPT_DIR="${0%"${SCRIPT_NAME}"}"
 readonly PROJECT_DIR="${SCRIPT_DIR}.."
 
 source "${SCRIPT_DIR}runtime.sh"
+source "${SCRIPT_DIR}setup-checks.sh"
 
 # Print how to run this script.
 usage() {
@@ -60,25 +61,6 @@ check_environment() {
   [[ -d "${LOCAL_DIR}/tls" ]] || die 2 'the local folder is missing (step 3)'
 }
 
-# Add one failed check to the report.
-record_failure() {
-  local report="${1:?report required}"
-  local label="${2:?label required}"
-
-  printf 'FAIL  %s\n' "${label}" | tee -a "${report}"
-}
-
-# Report every named command that is missing.
-report_missing() {
-  local report="${1:?report required}"
-  local name
-
-  log INFO 'looking for tools'
-  for name in "${@:2}"; do
-    command -v "${name}" > /dev/null || record_failure "${report}" "tool ${name} is installed"
-  done
-}
-
 # Report a path that lacks the expected owner and permission bits.
 report_ownership() {
   local report="${1:?report required}"
@@ -89,7 +71,7 @@ report_ownership() {
 
   log INFO 'checking ownership'
   found="$(find "${path}" -maxdepth 0 -user "${user}" -perm "${mode}")" || found=''
-  [[ -n "${found}" ]] || record_failure "${report}" "${path} is ${user} ${mode}"
+  [[ -n "${found}" ]] || setup_checks::record_failure "${report}" "${path} is ${user} ${mode}"
 }
 
 # Report a published checker file whose checksum differs.
@@ -101,7 +83,8 @@ report_checksum() {
 
   log INFO 'checking a checksum'
   actual="$(shasum -a 256 "${HOME}/dsc/${name}/dist/${name}check.pyz")" || actual=''
-  [[ "${actual%% *}" == "${expected}" ]] || record_failure "${report}" "${name} checker checksum"
+  [[ "${actual%% *}" == "${expected}" ]] ||
+    setup_checks::record_failure "${report}" "${name} checker checksum"
 }
 
 # Check the plugins and checksums.
@@ -113,7 +96,8 @@ report_standards() {
   log INFO 'checking the standards plugins'
   plugins="$(claude plugin list)" || plugins=''
   for name in python-standard bash-standard markdown-standard; do
-    [[ "${plugins}" == *"${name}"* ]] || record_failure "${report}" "plugin ${name} is listed"
+    [[ "${plugins}" == *"${name}"* ]] ||
+      setup_checks::record_failure "${report}" "plugin ${name} is listed"
   done
   report_checksum "${report}" python \
     eaa5c3b7d330fea2fde543739ca5eae36a562c7bac44e252f0813700b1a36014
@@ -132,23 +116,26 @@ report_approval() {
 
   log INFO 'checking the documents and the approval'
   for name in CONSTITUTION.md SPEC.md SETUP.md START.md config/allowed_signers; do
-    [[ -s "${PROJECT_DIR}/${name}" ]] || record_failure "${report}" "${name} is present"
+    [[ -s "${PROJECT_DIR}/${name}" ]] ||
+      setup_checks::record_failure "${report}" "${name} is present"
   done
   tags="$(git -C "${PROJECT_DIR}" tag --list 'spec-approved*' --sort=-creatordate)"
   latest="${tags%%$'\n'*}"
   if [[ -z "${latest}" ]]; then
-    record_failure "${report}" 'there is a spec-approved tag'
+    setup_checks::record_failure "${report}" 'there is a spec-approved tag'
     return 0
   fi
   git -C "${PROJECT_DIR}" \
     -c gpg.format=ssh \
     -c gpg.ssh.allowedSignersFile=config/allowed_signers \
     tag \
-    -v "${latest}" > /dev/null 2>&1 || record_failure "${report}" 'approval signature verifies'
+    -v "${latest}" > /dev/null 2>&1 ||
+    setup_checks::record_failure "${report}" 'approval signature verifies'
   git -C "${PROJECT_DIR}" diff --quiet "${latest}" -- \
     CONSTITUTION.md \
     SPEC.md \
-    config/allowed_signers || record_failure "${report}" 'documents match the approval'
+    config/allowed_signers ||
+    setup_checks::record_failure "${report}" 'documents match the approval'
 }
 
 # Check the private folder and the signing key.
@@ -161,16 +148,17 @@ report_owner() {
   log INFO 'checking the signing key'
   report_ownership "${report}" "${LOCAL_DIR}/tls" "${USER}" 700
   if ssh-keygen -y -P '' -f "${key}" > /dev/null 2>&1; then
-    record_failure "${report}" 'signing key needs a passphrase'
+    setup_checks::record_failure "${report}" 'signing key needs a passphrase'
   fi
   if [[ ! -s "${key}.pub" ]]; then
-    record_failure "${report}" 'signing key exists'
+    setup_checks::record_failure "${report}" 'signing key exists'
     return 0
   fi
   public="$(< "${key}.pub")"
   public="${public#* }"
   if held="$(ssh-add -L 2>&1)"; then
-    [[ "${held}" != *"${public%% *}"* ]] || record_failure "${report}" 'key is not in ssh-agent'
+    [[ "${held}" != *"${public%% *}"* ]] ||
+      setup_checks::record_failure "${report}" 'key is not in ssh-agent'
   fi
 }
 
@@ -182,19 +170,20 @@ report_github() {
 
   log INFO 'checking GitHub and that there is no model'
   found="$(gh api "repos/${REPOSITORY}" --jq .private)" || found=''
-  [[ "${found}" == 'false' ]] || record_failure "${report}" 'repository is public'
+  [[ "${found}" == 'false' ]] || setup_checks::record_failure "${report}" 'repository is public'
   found="$(git -C "${PROJECT_DIR}" ls-remote origin)" || found=''
   [[ "${found}" == *"$(git -C "${PROJECT_DIR}" rev-parse main)"* ]] ||
-    record_failure "${report}" 'GitHub main matches local main'
+    setup_checks::record_failure "${report}" 'GitHub main matches local main'
   [[ "${found}" == *'refs/tags/spec-approved'* ]] ||
-    record_failure "${report}" 'approval tag is on GitHub'
+    setup_checks::record_failure "${report}" 'approval tag is on GitHub'
   [[ "${found}" != *'refs/heads/model'* ]] ||
-    record_failure "${report}" 'model branch is not on GitHub'
+    setup_checks::record_failure "${report}" 'model branch is not on GitHub'
   if git -C "${PROJECT_DIR}" rev-parse --verify model > /dev/null 2>&1; then
-    record_failure "${report}" 'there is no model branch yet'
+    setup_checks::record_failure "${report}" 'there is no model branch yet'
   fi
   for name in model testdata/expected; do
-    [[ ! -e "${PROJECT_DIR}/${name}" ]] || record_failure "${report}" "there is no ${name} yet"
+    [[ ! -e "${PROJECT_DIR}/${name}" ]] ||
+      setup_checks::record_failure "${report}" "there is no ${name} yet"
   done
 }
 
@@ -205,11 +194,11 @@ report_certificates() {
 
   log INFO 'checking the certificates'
   openssl verify -CAfile "${tls}/rootCA.pem" "${tls}/server.pem" "${tls}/next.pem" > /dev/null ||
-    record_failure "${report}" 'certificate chain is valid'
+    setup_checks::record_failure "${report}" 'certificate chain is valid'
   openssl x509 -checkend 2592000 -noout -in "${tls}/server.pem" > /dev/null ||
-    record_failure "${report}" 'certificate lasts 30 days'
+    setup_checks::record_failure "${report}" 'certificate lasts 30 days'
   [[ ! -e "${tls}/rootCA-key.pem" ]] ||
-    record_failure "${report}" 'no certificate authority key is in the folder'
+    setup_checks::record_failure "${report}" 'no certificate authority key is in the folder'
 }
 
 # Check the build and proof tools.
@@ -220,17 +209,19 @@ report_builder_tools() {
 
   log INFO 'checking the build tools'
   for name in cargo cargo-llvm-cov cargo-mutants cargo-fuzz cargo-audit cargo-deny samply lizard; do
-    report_missing "${report}" "${name}"
+    setup_checks::report_missing "${report}" "${name}"
   done
   found="$(rustup toolchain list)" || found=''
   for name in stable nightly; do
-    [[ "${found}" == *"${name}"* ]] || record_failure "${report}" "Rust ${name} toolchain"
+    [[ "${found}" == *"${name}"* ]] ||
+      setup_checks::record_failure "${report}" "Rust ${name} toolchain"
   done
   found="$(opam switch list)" || found=''
-  [[ "${found}" == *'5.3.0'* ]] || record_failure "${report}" 'OCaml 5.3.0 switch'
-  [[ -x "${PROJECT_DIR}/../aeneas/bin/aeneas" ]] || record_failure "${report}" 'Aeneas is built'
+  [[ "${found}" == *'5.3.0'* ]] || setup_checks::record_failure "${report}" 'OCaml 5.3.0 switch'
+  [[ -x "${PROJECT_DIR}/../aeneas/bin/aeneas" ]] ||
+    setup_checks::record_failure "${report}" 'Aeneas is built'
   [[ -x "${PROJECT_DIR}/../aeneas/charon/bin/charon" ]] ||
-    record_failure "${report}" 'Charon is built'
+    setup_checks::record_failure "${report}" 'Charon is built'
 }
 
 # Run every check.
@@ -241,9 +232,9 @@ run_checks() {
 
   log INFO 'running the checks'
   for name in git gh python3.13 pipx claude elan opam mkcert gitleaks prometheus grafana maxima; do
-    report_missing "${report}" "${name}"
+    setup_checks::report_missing "${report}" "${name}"
   done
-  report_missing "${report}" testssl.sh
+  setup_checks::report_missing "${report}" testssl.sh
   report_standards "${report}"
   report_approval "${report}"
   report_owner "${report}"

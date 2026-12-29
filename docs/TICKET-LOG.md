@@ -29,3 +29,6 @@ Each change of ticket state. Times are UTC.
 | AS-10a | To do | In progress | 2026-12-28T21:22:33.430Z | Work started | Time the context pack was written. |
 | AS-10a | In progress | Checking | 2026-12-28T22:51:19.168Z | Checks started | |
 | AS-10a | Checking | Done | 2026-12-28T22:53:27.352Z | GO: the build passed with every mutant and proof on the uncommitted tree; breach tests and hosted run not yet observed | 1 approach, with many proof builds on one case (see `DESIGN.md`); no escalation. |
+| AS-10a | Done | Done | 2026-12-29T00:13:05.000Z | Committed and pushed; hosted run 52413611765, result not observed by this ticket | Note only, no state change. Commit cb31dfa. `test-checks.sh` on the clean committed tree first failed at `dependencies` (advisory database fetch, Mac asleep); the rerun passed all 44 cases. |
+| AS-10b | To do | In progress | 2026-12-29T00:02:00.000Z | Work started | Added ticket (DEV-15). Time approximate. |
+| AS-10b | In progress | Checking | 2026-12-29T00:13:05.000Z | Checks started | Old and new set-up scripts matched in 86 stand-in cases; breach tests and Jon's own run not yet observed. |

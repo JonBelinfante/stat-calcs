@@ -22,5 +22,5 @@ project's notice begins:
     decision. The code was written by Claude (Anthropic) as a coding assistant,
     working to that design and under his review.
 
-scripts/verify-setup.sh is not third-party material: Claude wrote it for this
-project.
+scripts/verify-setup.sh and scripts/setup-checks.sh, which it imports, are not
+third-party material: Claude wrote them for this project.
