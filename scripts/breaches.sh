@@ -181,6 +181,21 @@ breaches::secrets() {
   scratch::expect "${work}" fail 'a secret was found in the history'
 }
 
+# GRD-10: a lifecycle guardrail that stops finding something fails the build.
+breaches::process() {
+  local work="${1:?directory required}"
+  local project="${2:?repository required}"
+  local file="${work}/copy/scripts/process_tickets.py"
+  local text
+
+  log INFO 'weakening a lifecycle guardrail'
+  scratch::copy "${work}" "${project}"
+  text="$(< "${file}")"
+  # A departure always has a number, so PRC-9 no longer asks for a decision.
+  printf '%s\n' "${text/row.decided()/row.number}" > "${file}"
+  scratch::expect "${work}" fail 'PRC-9 DEV-1 was not caught'
+}
+
 # Run every gate scenario.
 breaches::all() {
   local work="${1:?directory required}"
@@ -193,5 +208,6 @@ breaches::all() {
   breaches::changed "${work}" "${project}"
   breaches::dependencies "${work}" "${project}"
   breaches::secrets "${work}" "${project}"
+  breaches::process "${work}" "${project}"
   proof_breaches::all "${work}" "${project}"
 }

@@ -47,3 +47,13 @@ Each change of ticket state. Times are UTC.
 | AS-04 | Blocked | In progress | 2026-12-29T09:12:11.000Z | Jon added branch protection to `main` | |
 | AS-04 | In progress | Checking | 2026-12-29T09:12:11.000Z | Rule read with `gh api`; merge attempted | `gh pr merge` on a pull request number that does not exist was refused by the command guard. |
 | AS-04 | Checking | Done | 2026-12-29T09:12:11.000Z | The rule matches `docs/HANDOVER.md`; the `Checks` job passes on GitHub | BLD-2 and REV-7 stay partly met until AS-04a (DEV-22). |
+| AS-04 | Done | Done | 2026-12-29T09:23:57.340Z | Pushed | Note only, no state change. Commit 7ae3c7f. GitHub's activity record shows the push at 09:15:37Z. |
+| AS-04a1 | To do | In progress | 2026-12-29T09:15:49.000Z | Work started | Time the context pack was written. Added ticket (DEV-23). |
+| AS-04a1 | In progress | Checking | 2026-12-29T09:23:57.340Z | Checks started | The planted breaches of `test-checks.sh` run after the commit. |
+| AS-04a1 | Checking | In progress | 2026-12-29T09:24:00.577Z | The standards and complexity checks failed on the new scripts | |
+| AS-04a1 | In progress | Checking | 2026-12-29T09:25:00.000Z | Checks started again with the commit | Time approximate. |
+| AS-04a1 | Checking | In progress | 2026-12-29T09:30:37.000Z | A review found clauses that the checks missed | `test-checks.sh` was stopped before it finished. |
+| AS-04a1 | In progress | Checking | 2026-12-29T09:31:45.377Z | Checks started | The fixes are in the tree. |
+| AS-04a1 | Checking | Blocked | 2026-12-29T09:33:27.356Z | Auto mode's check refused a command to amend unpushed commit 7b8ccb7; Jon must say how to commit the fixes | The fixes are staged, not committed. |
+| AS-04a1 | Blocked | In progress | 2026-12-29T10:41:52.948Z | Jon approved amending the unpushed commit ("approve option A") | |
+| AS-04a1 | In progress | Checking | 2026-12-29T10:41:53.953Z | Commit 7b8ccb7 amended with the stricter checks | 1 attempt. |

@@ -14,6 +14,14 @@ printf "%s\n" "build $*" >> "${CASES_RECORD}"
 [[ "$(< data)" != *BROKEN* ]]
 while IFS= read -r name; do [[ -f "${name}" ]]; done < list
 '
+# Stands in for check_process.py: it records its options and fails on UNRECORDED.
+readonly CASES_PROCESS='import os, pathlib, sys
+options = [word for word in sys.argv[1:] if word.startswith("--") and word != "--repo"]
+with open(os.environ["CASES_RECORD"], "a") as record:
+    print("process", *options, file=record)
+data = pathlib.Path(sys.argv[0]).parent.parent / "data"
+sys.exit("UNRECORDED" in data.read_text())
+'
 
 # Run git in the scratch repository, with a planted identity and no signing.
 hook_cases::git() {
@@ -58,6 +66,7 @@ hook_cases::setup() {
     cp -- "${scripts}${name}" "${work}/repo/scripts/${name}"
   done
   printf '%s' "${CASES_BUILD}" > "${work}/repo/scripts/build.sh"
+  printf '%s' "${CASES_PROCESS}" > "${work}/repo/scripts/check_process.py"
   printf 'good\n' > "${work}/repo/data"
   : > "${work}/repo/list"
   printf 'target/\n' > "${work}/repo/.gitignore"
@@ -94,6 +103,13 @@ hook_cases::commits() {
   hook_cases::expect "${work}" pass commit -m with-the-file
   [[ "$(< "${work}/record")" == *'build --mutants-since HEAD~1'* ]] ||
     die 1 'pre-commit did not test the changed code'
+  [[ "$(< "${work}/record")" == *'process --mode --pending'* ]] ||
+    die 1 'pre-commit did not check the process of a pending commit'
+  printf 'UNRECORDED\n' > "${repo}/data"
+  hook_cases::git "${work}" add data
+  hook_cases::expect "${work}" fail commit -m process-breach
+  hook_cases::git "${work}" reset --quiet HEAD data
+  hook_cases::git "${work}" checkout --quiet -- data
 }
 
 # Only a passing fast-forward of a branch other than main may be pushed.
@@ -104,7 +120,8 @@ hook_cases::pushes() {
   log INFO 'making pushes'
   : > "${work}/record"
   hook_cases::expect "${work}" pass push origin build
-  [[ "$(< "${work}/record")" == 'build ' ]] || die 1 'pre-push did not run the full build'
+  [[ "$(< "${work}/record")" == $'build \nprocess --mode' ]] ||
+    die 1 'pre-push did not run the full build, then the whole process check'
   hook_cases::expect "${work}" fail push origin build:main
   hook_cases::git "${work}" tag planted-tag
   hook_cases::expect "${work}" fail push origin planted-tag
@@ -113,6 +130,9 @@ hook_cases::pushes() {
   hook_cases::expect "${work}" fail push --force origin "${first}:refs/heads/build"
   printf 'BROKEN\n' > "${work}/repo/data"
   hook_cases::git "${work}" commit --quiet --no-verify -a -m unchecked
+  hook_cases::expect "${work}" fail push origin build
+  printf 'UNRECORDED\n' > "${work}/repo/data"
+  hook_cases::git "${work}" commit --quiet --no-verify -a -m unrecorded
   hook_cases::expect "${work}" fail push origin build
 }
 

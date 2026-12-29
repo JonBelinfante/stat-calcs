@@ -40,6 +40,18 @@ Short state for the next ticket (TOK-1).
 - AS-11b is Done. Weather data is CC BY-SA 4.0 for London and CC BY 4.0 for Heathrow (WX-8), and the free Open-Meteo service is used because the project is non-commercial (DEV-19).
 - AS-40b must leave out model-filled Heathrow hours (DEV-21).
 
+## After AS-04a1
+
+- AS-04a is three tickets (DEV-23). AS-04b waits for all of them. The commit of AS-04a2 adds the Done row of AS-04a1.
+- `scripts/check_process.py` judges PRC-1 to PRC-9 as PASS, FAIL or NOT CHECKABLE YET. The build runs only its planted breaches; both hooks run it on the real history after the build. `--mode release` passes only if all nine pass, and is for `verify-release.sh`.
+- A finding stops a commit unless a row of `DEVIATIONS.md` quotes its key in backticks. Once AS-04a is Done, the row must say that Jon accepted it (DEV-28).
+- A ticket that section 16 does not name goes in `config/tickets.json` with its DEV row. That file and the `process_*.py` scripts are check files, to be locked by AS-04a3.
+- AS-04a2: PRC-5 reads `records/verdicts/<full commit ID>.json`, each with `scripts`, `validation` and `verification` set to `pass`, or the folder given by `--verdicts`. No such record can be committed inside the commit it judges, so settle where they live. A missing folder is "not checkable" until AS-04a is Done and a failure after that, so the records must work before AS-04a3 closes.
+- AS-40a: the model's commit message needs the line `Model inputs: main, testdata/weather`, and comparisons go under `results/validation/` (PRC-7).
+- PRC-1 takes a document as written by its stage only when that stage's ticket commits it, and code as a calculator when a ticket from increment 1 on changes Rust.
+- PRC-8 needs GitHub's repository activity as JSON (`--activity`) to rule out a force push: `gh api 'repos/JonBelinfante/stat-calcs/activity?per_page=100'`. More than 100 entries need paging.
+- AS-04a1's Done time must be earlier than AS-04a2's In progress time, or PRC-3 fails.
+
 ## Proofs
 
 - `scripts/check-proofs.sh` translates the core, compares it with `proofs/StatsCore/Translated.lean`, builds the proofs and audits them. `DESIGN.md` says how and why.
@@ -58,7 +70,7 @@ Short state for the next ticket (TOK-1).
 - Both check out the commit itself into a temporary folder and run `scripts/build.sh` there, so unstaged and untracked files are not counted. A commit tests the changed mutants; a push tests them all, on the newest commit of each ref.
 - The push hook refuses `main`, tags, deletions and anything but a fast-forward. The commit hook refuses commits on `main`.
 - A push keeps its connection open while the full build runs. A slow build could make GitHub close it.
-- AS-04a adds the two agents where `scripts/hook.sh` says so, after the build passes.
+- After the build, both hooks run `scripts/check_process.py`. AS-04a2 adds the two agents where `scripts/hook.sh` says so.
 - `.claude/settings.json` denies some commands, and runs `scripts/guard_command.py` before each one. It matches words: it is a barrier, not proof (BLD-7). A script file, another program or an edit of the settings could get past it.
 
 ## What Jon must do
@@ -92,7 +104,7 @@ One command checks everything that exists so far, and stops at the first failure
 bash scripts/build.sh
 ```
 
-Its steps are the set-up check, standards, secrets, guard, hooks, dependencies, complexity, format, lint, build, test, coverage, mutants, proofs and docs, each a script or command named in `scripts/build.sh`. Lines starting `note` say what a check had nothing to look at. Full logs are in `target/build-logs`. It needs the network to fetch the advisory database.
+Its steps are the set-up check, standards, secrets, guard, hooks, process, dependencies, complexity, format, lint, build, test, coverage, mutants, proofs and docs, each a script or command named in `scripts/build.sh`. Lines starting `note` say what a check had nothing to look at. Full logs are in `target/build-logs`. It needs the network to fetch the advisory database.
 
 It tests every mutant, as a push must. For a commit, test only the changed code:
 

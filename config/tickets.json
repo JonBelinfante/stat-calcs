@@ -1,0 +1,16 @@
+{
+  "added": {
+    "AS-10a": {"depends": ["AS-10"], "kind": "trial", "departure": "DEV-13"},
+    "AS-10b": {
+      "depends": ["AS-02"],
+      "kind": "foundation",
+      "departure": "DEV-15"
+    }
+  },
+  "split": {
+    "AS-04a": {
+      "parts": ["AS-04a1", "AS-04a2", "AS-04a3"],
+      "departure": "DEV-23"
+    }
+  }
+}

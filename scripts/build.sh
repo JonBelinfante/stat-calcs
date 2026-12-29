@@ -35,8 +35,8 @@ usage() {
   cat <<'USAGE'
 Usage: build.sh [-h | --help] [--mutants-since REV]
 
-Run, in order: set-up check, standards checks, secret scan, command guard and Git
-hook tests, dependency audit and licences, complexity, format, lint, build, tests,
+Run, in order: set-up check, standards checks, secret scan, command guard, Git
+hook and process guardrail tests, dependency audit and licences, complexity, format, lint, build, tests,
 coverage, mutation tests, proofs and documentation. Stop at the first failure. Full
 logs are in target/build-logs.
 
@@ -143,6 +143,8 @@ run_first_steps() {
   run_step secrets "${BASH}" scripts/check-secrets.sh
   run_step guard python3.13 -E -s -B scripts/check_guard.py
   run_step hooks "${BASH}" scripts/test-hooks.sh
+  # Planted breaches only. The hooks check the real history (see hook.sh).
+  run_step process python3.13 -E -s -B scripts/check_process_cases.py
 }
 
 # Run every step in order, with the pinned toolchain whatever else is on PATH.
