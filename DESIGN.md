@@ -225,3 +225,78 @@ With r = `floor_root(Q, 1)`:
 When Q is not a square, √Q lies strictly between r and r + 1. R is even, so every point where the rounding changes, (m + ½) R, is an integer, and none lies between P + r and P + r + 1. The midpoint of that interval therefore rounds as the true value does. Its doubled form is odd, so it cannot tie. Minus is the same in mirror image.
 
 Sizes, with n at most 100,000 and numerators at most 10^12: |P| ≤ 10^24, Q ≤ 4 × 10^48 (162 bits), r ≤ 2 × 10^24, and the doubled numerator is below 10^25. All but Q and r² fit `i128`. Those two need `Wide`: form Q with `checked_mul`, and test r² = Q by comparing wide numbers. AS-25 also needs D ≥ 0 proven before it can be made wide.
+
+### AS-11: QUERY through axum
+
+**The method works.** A scratch server using `axum` received `QUERY` requests from `curl` over localhost, over HTTP/1.1 and over HTTP/2 without TLS. Run on 29 December 2026. The server is not in the repository, and no dependency was added to it.
+
+#### What was checked
+
+The client was curl 8.7.1. Each row held for both HTTP versions.
+
+| Case | Result |
+| --- | --- |
+| A valid body of 1,600,020 bytes: two series of 100,000 doubles and their scales | The server saw `QUERY`; a SHA-256 of the decoded bits of all 200,000 doubles matched the client's |
+| The same padded to the trial's limit of 2,000,000 bytes, with and without a length | Accepted |
+| 2,000,001 bytes with `Content-Length` | 413, refused from the headers |
+| 2,000,001 bytes without a length | 413, once the body passed the limit |
+| `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS`, `TRACE`, `FOO`, lower-case `query` | 405 with `Allow: QUERY` |
+| No content type, or `text/plain` | 415 |
+| Another path | 404 |
+| A broken protobuf body | 400 |
+| An empty body | Decodes, with `x` and `y` both absent |
+
+Over HTTP/1.1, a client that sent `Expect: 100-continue` with an oversized length got 413 without sending the body.
+
+#### Versions and licences
+
+| Crate | Version | Licence |
+| --- | --- | --- |
+| `axum`, `axum-core` | 0.8.9, 0.5.6 | MIT |
+| `http` | 1.6.0 | MIT OR Apache-2.0 |
+| `hyper`, `hyper-util` | 1.13.1, 0.1.22 | MIT |
+| `h2` | 0.4.21 | MIT |
+| `tokio` | 1.55.1 | MIT |
+| `prost` | 0.14.6 | Apache-2.0 |
+| `sha2` | 0.10.9 (0.11.3 exists; the trial did not use it) | MIT OR Apache-2.0 |
+| `matchit`, required by `axum` | 0.8.4 | MIT AND BSD-3-Clause |
+| `unicode-ident`, required by macros of `tokio` and `prost` | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
+
+**`cargo deny` fails this dependency tree on licences** with the repository's `deny.toml`, because of the last two rows (BSD-3-Clause and Unicode-3.0). Its advisory, ban and source checks passed, and `cargo audit` reported no vulnerability. So AS-17 cannot add `axum` until Jon decides (DEV-16). The other crates of DEP-2, among them `rustls` and what it depends on, were not checked.
+
+#### What AS-17 needs to know
+
+- `http` has `Method::QUERY`, but `axum` 0.8.9 has no `MethodFilter` for it: the conversion fails, and there is no `query()` route. The trial routed the path with `any` and compared the method itself. It then has to set `Allow: QUERY` on the 405 itself.
+- Take the whole `Request`, so that method, content type and declared length are judged before the body is read (LIM-3).
+- `axum`'s default body limit is 2,097,152 bytes and applies to extractors such as `Bytes`: one accepted 2,000,001 bytes. Reading the body with `to_bytes` and an explicit limit enforced 2,000,000 (DEV-17).
+- A request without `Content-Length` needs the limit on the read, not only on the header.
+- **An early refusal can be lost.** Over HTTP/1.1, when the server answered 413 and left the body unread, the client sometimes got a connection reset in place of the status: 2 of 200 in one run, 1 of 1,000 in another. With the rest of the body read and thrown away after the answer, 1,000 of 1,000 got the 413. None of 200 was lost over HTTP/2. This shows that resets can happen. It does **not** show that reading the rest prevents them, since 1 lost in 1,000 against none could easily be chance. AS-17 must test that with many more requests. The same may affect 401, 429 and 503 (LIM-3, RET-1).
+- An empty body is valid protobuf, so the validator must reject missing series.
+- `protoc` is not installed. The trial wrote the messages in Rust with `prost` derives. API-3 wants a `.proto` file, so AS-07 or AS-17 must choose how the two are kept the same.
+- A browser on another origin would send an `OPTIONS` preflight, which gets 405. The Swagger UI page of API-6 is static. If it is to send live requests, the service would have to answer that preflight, which SPEC.md does not mention; AS-07 should decide.
+
+#### RFC 10008
+
+The text was read from the RFC Editor.
+
+| Section | What it asks of a server | Trial |
+| --- | --- | --- |
+| 2 | It must fail a request whose `Content-Type` is missing or does not match the content | Missing and wrong types refused; a wrong body with the right type got 400 |
+| 2.1 | Inconsistent content and metadata must get a 4xx. It suggests 400 for no media type, 415 for an unsupported one, 422 for content that cannot be processed, and 406 for an `Accept` it cannot meet | 415 and 400 tried; 422 and 406 not tried (DEV-17) |
+| 2 | `QUERY` is safe and idempotent | Nothing to test in the trial |
+| 2.7 | A cache's key must include the content and its metadata | Not tested; the result cache of IDM-2 is inside the service |
+| 2.3 to 2.6, 2.8 | `Location`, redirects, conditional and range requests | Read; the specification asks for none |
+| 3 | `Accept-Query` may announce the media types | Optional; not sent |
+| 4 | A URI made for a query or result should not contain sensitive content | None is made |
+
+#### One timing
+
+One largest valid request (1,600,020 bytes) at a time, 200 of them after one warm-up, in a release build with the profile of PERF-6 and Rust 1.101.0, on an Apple M2. Times are milliseconds, median and, in brackets, p99.
+
+| Measure | HTTP/1.1 | HTTP/2 |
+| --- | --- | --- |
+| Server: handler start to whole body read | 1.08 (1.18) | 1.41 (1.61) |
+| Server: protobuf decoding of both arrays | 0.44 (0.48) | 0.43 (0.45) |
+| Client: whole exchange, with a new connection | 6.45 (7.27) | 6.84 (7.13) |
+
+The Mac was not idle: the one-minute load average was about 3, and client and server shared it. Nothing else in a request was measured: no TLS, hashing, validation, conversion or calculation, although the whole exchange includes the trial's own hash of the decoded values. The server's read time starts after the headers, when some of the body may already have arrived. Concurrency, TLS, timeouts and memory under load were not tested.

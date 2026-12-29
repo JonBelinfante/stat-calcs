@@ -32,3 +32,7 @@ Each change of ticket state. Times are UTC.
 | AS-10a | Done | Done | 2026-12-29T00:13:05.000Z | Committed and pushed; hosted run 52413611765, result not observed by this ticket | Note only, no state change. Commit cb31dfa. `test-checks.sh` on the clean committed tree first failed at `dependencies` (advisory database fetch, Mac asleep); the rerun passed all 44 cases. |
 | AS-10b | To do | In progress | 2026-12-29T00:02:00.000Z | Work started | Added ticket (DEV-15). Time approximate. |
 | AS-10b | In progress | Checking | 2026-12-29T00:13:05.000Z | Checks started | Old and new set-up scripts matched in 86 stand-in cases; breach tests and Jon's own run not yet observed. |
+| AS-10b | Checking | Done | 2026-12-29T00:53:11.000Z | Breach tests passed all 44 cases; pushed; hosted run 52419970576, result not observed by this ticket | Note: commit 054b5b5. Jon's own run of `SETUP.md` step 8 is still awaited (DEV-4). Time recorded, not observed. |
+| AS-11 | To do | In progress | 2026-12-29T00:49:40.000Z | Work started | Time approximate. |
+| AS-11 | In progress | Checking | 2026-12-29T00:53:11.000Z | Checks started | |
+| AS-11 | Checking | Done | 2026-12-29T00:53:11.000Z | `QUERY` works through `axum`; recorded in `DESIGN.md`. The licence check fails for that tree (DEV-16) | 1 attempt. Trial code is not committed. |
