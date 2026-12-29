@@ -44,3 +44,6 @@ Each change of ticket state. Times are UTC.
 | AS-11b | Blocked | In progress | 2026-12-29T08:44:37.000Z | Jon decided DEV-19 (non-commercial) and DEV-21 | |
 | AS-11b | In progress | Checking | 2026-12-29T08:44:37.000Z | Findings and decisions recorded | |
 | AS-11b | Checking | Done | 2026-12-29T08:44:37.000Z | WX-1 and the WX-7 source are confirmed, with the changes Jon signed (`spec-approved-4`) and DEV-19 and DEV-21 | 1 attempt. |
+| AS-04 | Blocked | In progress | 2026-12-29T09:12:11.000Z | Jon added branch protection to `main` | |
+| AS-04 | In progress | Checking | 2026-12-29T09:12:11.000Z | Rule read with `gh api`; merge attempted | `gh pr merge` on a pull request number that does not exist was refused by the command guard. |
+| AS-04 | Checking | Done | 2026-12-29T09:12:11.000Z | The rule matches `docs/HANDOVER.md`; the `Checks` job passes on GitHub | BLD-2 and REV-7 stay partly met until AS-04a (DEV-22). |

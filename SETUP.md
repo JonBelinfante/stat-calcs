@@ -45,7 +45,7 @@ cd ~/sourceCode/stat-calcs
 git init -b main
 ```
 
-Copy `CONSTITUTION.md`, `SPEC.md`, `SETUP.md` and `START.md` into that folder, and `verify-setup.sh` and `runtime.sh` into a `scripts` folder inside it. `runtime.sh` comes from the standards checker repository (Apache-2.0). Then run:
+Copy `CONSTITUTION.md`, `SPEC.md`, `SETUP.md` and `START.md` into that folder, and `verify-setup.sh`, `setup-checks.sh` and `runtime.sh` into a `scripts` folder inside it. `runtime.sh` comes from the standards checker repository (Apache-2.0). Then run:
 
 ```bash
 chmod +x scripts/verify-setup.sh
@@ -259,8 +259,10 @@ Every line must say `OK`. Then read the output of `verify-release.sh`, which mus
 ```bash
 git switch main && git pull
 git tag -s accepted -m "I accept the product"
-git push origin accepted
+git push --no-verify origin accepted
 ```
+
+The Git hooks refuse a tag push, so this one needs `--no-verify`. Run it yourself, outside Claude Code.
 
 ## During the build
 

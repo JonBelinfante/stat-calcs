@@ -7,7 +7,7 @@ Short state for the next ticket (TOK-1).
 - The workspace has `crates/stats-core` (no dependencies) and `crates/stats-server` (library and thin binary). The core has one proven function, `rounding::divide_half_even` (ACC-2); the server has no behaviour yet.
 - Lints are in the root `Cargo.toml`; test exemptions are in `clippy.toml`. A new crate needs `[lints] workspace = true`. The build also forbids `unsafe`, `unwrap`, `expect` and `panic!` outside tests on the command line, so no `allow` attribute can switch them off. A third-party macro that emits its own `allow` for one of them (`tokio::main` may) would clash with this.
 - Rust is pinned to 1.101.0. Tool versions are in `config/tools.yaml`.
-- AS-04 is Blocked until Jon protects `main`. See below.
+- AS-04 is Done: Jon protected `main` on 29 December 2026. The rule is described below.
 - The review checklist is `docs/REVIEW-CHECKLIST.md` (REV-7).
 
 ## After AS-10
