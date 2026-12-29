@@ -232,7 +232,7 @@ Conversion rules:
 | Length n of each array | 2 to 100,000, and equal for x and y |
 | scale | 0 to 9 |
 | Integer numerator (value x 10^scale) | absolute value at most 10^12 |
-| Request body | at most 2 MB |
+| Request body | at most 2 MB (2,000,000 bytes) |
 
 ### 4.4 API contract
 
@@ -425,7 +425,7 @@ Writing logs must never hold up a request.
 | Unknown path | 404 |
 | Headers or body not received in time | 408 |
 | Unexpected internal failure or total request time exceeded | 500 |
-| Wrong content type | 415 |
+| Wrong or missing content type | 415 |
 | Unequal lengths, n, scale or value out of range, a missing scale, or a CON-3 or CON-4 rejection | 422 |
 | Over capacity | 503 |
 
@@ -518,7 +518,7 @@ Response: service result, then translator, then protobuf DTO.
 - **QUA-1** 100% coverage of lines, regions and functions, measured with `cargo llvm-cov`; the build fails below it. Generated protobuf code is excluded, and any other exclusion needs a stated reason. Branch coverage is reported from a nightly toolchain.
 - **QUA-2** `cargo fmt --check` and `cargo clippy -- -D warnings` pass, with `clippy::pedantic` enabled.
 - **QUA-3** `unsafe` is forbidden in our crates. No `unwrap`, `expect` or `panic!` outside tests; errors are typed `Result`s.
-- **QUA-4** Cyclomatic complexity of every function is at most 8, checked in the build with `lizard`.
+- **QUA-4** Cyclomatic complexity of every Rust and Python function is at most 8, checked in the build with `lizard`.
 
 ### 10.3 Style
 
@@ -540,7 +540,7 @@ Response: service result, then translator, then protobuf DTO.
 - **REV-2** Each commit holds its code, tests, proofs and documents together, passes all checks and shows something that can be checked.
 - **REV-3** Its message says what changed, why, which requirement IDs it covers and how it was verified.
 - **REV-4** There is one pull request, raised after all tickets and checks are complete. Claude reviews it; no human code review is required. Jon merges it once the review and checks pass and he has accepted the product (ACP-2).
-- **REV-5** Code must still be readable by a human: clear names, documented public items, comments that explain why, one purpose per module, functions of at most 50 lines, files of at most 300 lines, and no dead or commented-out code.
+- **REV-5** Code must still be readable by a human: clear names, documented public items, comments that explain why, one purpose per module, functions of at most 50 lines, files of at most 300 lines (except files that a tool generates and the build compares byte for byte), and no dead or commented-out code.
 - **REV-6** Each theorem has a plain English statement beside it.
 - **REV-7** A review checklist in the repository is used by the agents and the final review.
 
@@ -728,14 +728,14 @@ Mutation testing makes small deliberate changes to the code and checks that a te
 
 The first real use: which dates had similar temperature patterns in two years. It runs as a client script, so the service gains no weather logic.
 
-- **WX-1** Data is hourly air temperature for London N2 from Open-Meteo's historical forecast archive (Met Office UKV 2 km model). These are model estimates, not station readings.
+- **WX-1** Data is hourly air temperature for London N2 from Open-Meteo's historical forecast archive (Met Office UKV 2 km model). These are model estimates, not station readings. The point is 51.59, -0.17, and the values are not adjusted for height (`elevation=nan`).
 - **WX-2** It compares each date in 2024 with the same date in 2025, 24 values each, as one request per date. The years are settings. 29 February is skipped, giving 365 comparisons.
 - **WX-3** All times are UTC, so clock changes do not shift the hours. A date with a missing hour in either year is left out and listed.
 - **WX-4** Values are read as text at the source's decimal places, and that scale is declared in the request.
 - **WX-5** The report ranks dates by correlation and shows the difference in daily mean beside it, because correlation measures shape and not warmth. A constant day is shown as undefined.
 - **WX-6** Every result also matches the independent sources (IND-14).
 - **WX-7** Hourly Heathrow station data (Meteostat station 03772) for a sample of dates is compared with the model estimates, and the differences are reported. Its terms of use are checked first; if they do not allow this use, Met Office MIDAS Open is used for the dates it covers.
-- **WX-8** The downloaded data is saved with its source, date and licence, so results can be repeated. Open-Meteo is credited under CC BY 4.0.
+- **WX-8** The downloaded data is saved with its source, date and licence, so results can be repeated. The Met Office and Open-Meteo are credited. The London data, `testdata/weather` files made from it and published weather results are licensed CC BY-SA 4.0; the Heathrow data is CC BY 4.0, crediting Meteostat.
 
 ### 11.9 Storing test data and results
 
@@ -761,7 +761,7 @@ Plain files under version control; no database. The service itself still stores 
 
 ## 12. Lifecycle and deliverables
 
-Delivered in this order. Each stage is complete and committed before the next starts.
+Delivered in this order. Each stage is complete and committed before the next starts, except that the trials of stage 5, and trials added under DEL-3, may run before stages 1 to 4 are complete.
 
 | Stage | Deliverable | Must contain |
 | --- | --- | --- |
@@ -845,7 +845,7 @@ These show the product was built the right way. A script decides each from Git h
 
 | ID | Guardrail | Passes only when |
 | --- | --- | --- |
-| PRC-1 | Stages ran in order | The documents of section 12, stages 1 to 4, were committed before the first calculator, and each later stage followed its predecessor |
+| PRC-1 | Stages ran in order | The documents of section 12, stages 1 to 4, were committed before the first calculator, and each later stage followed its predecessor, except that the trials of stage 5, and trials added under DEL-3, may run before stages 1 to 4 |
 | PRC-2 | Risks were settled first | The proof and weather trials, including the go or no-go (AS-10), were Done before feature code |
 | PRC-3 | Tickets followed their order | No ticket started before its dependencies were Done |
 | PRC-4 | Tickets followed the workflow | Each passed through In progress, Checking and Done (TRK-3), with every block and failure explained |
