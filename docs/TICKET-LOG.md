@@ -57,3 +57,6 @@ Each change of ticket state. Times are UTC.
 | AS-04a1 | Checking | Blocked | 2026-12-29T09:33:27.356Z | Auto mode's check refused a command to amend unpushed commit 7b8ccb7; Jon must say how to commit the fixes | The fixes are staged, not committed. |
 | AS-04a1 | Blocked | In progress | 2026-12-29T10:41:52.948Z | Jon approved amending the unpushed commit ("approve option A") | |
 | AS-04a1 | In progress | Checking | 2026-12-29T10:41:53.953Z | Commit 7b8ccb7 amended with the stricter checks | 1 attempt. |
+| AS-04a1 | Checking | Done | 2026-12-29T11:35:00.000Z | All 45 breach-test cases passed on the clean commit; pushed | Commit 5db1cd9. Time recorded afterwards. |
+| AS-04a2 | To do | In progress | 2026-12-29T11:43:16.000Z | Work started | Added ticket (DEV-29). |
+| AS-04a2 | In progress | Checking | 2026-12-29T12:15:50.000Z | Checks started | The agents' verdicts on this commit are in its record under `records/verdicts`. |

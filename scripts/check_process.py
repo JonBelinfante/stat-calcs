@@ -27,7 +27,6 @@ import sys
 from process_base import Finding
 from process_base import history
 from process_base import Result
-from process_commits import check_checked
 from process_commits import check_formed
 from process_commits import check_history
 from process_plan import tickets
@@ -41,6 +40,7 @@ from process_tickets import check_departures
 from process_tickets import check_order
 from process_tickets import check_risks
 from process_tickets import check_workflow
+from process_verdicts import check_checked
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -93,7 +93,11 @@ def run_checks(arguments: argparse.Namespace) -> list[Result]:
         check_order(rows, planned, {row.number for row in found}),
         check_workflow(rows, committed, release=release),
         check_checked(
-            commits, verdicts, pending=pending, over=startup_over(rows)
+            repository,
+            commits,
+            verdicts,
+            pending=pending,
+            over=startup_over(rows),
         ),
         check_formed(repository, commits, set(planned), pending=pending),
         check_model(commits, planned),

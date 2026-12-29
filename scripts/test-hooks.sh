@@ -22,15 +22,16 @@ readonly SCRIPT_DIR="${0%"${SCRIPT_NAME}"}"
 source "${SCRIPT_DIR}runtime.sh"
 source "${SCRIPT_DIR}hook.sh"
 source "${SCRIPT_DIR}hook-cases.sh"
+source "${SCRIPT_DIR}hook-judge-cases.sh"
 
 # Print how to run this script.
 usage() {
   cat <<'USAGE'
 Usage: test-hooks.sh [-h | --help]
 
-Install the hooks in a scratch repository, with a stand-in build.sh, and make
-good and bad commits and pushes to a scratch remote. The real repository is
-not touched.
+Install the hooks in a scratch repository, with a stand-in build.sh and agent,
+and make good and bad commits and pushes to a scratch remote. No model is
+called and the real repository is not touched.
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
 USAGE

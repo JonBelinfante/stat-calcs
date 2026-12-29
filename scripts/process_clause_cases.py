@@ -5,7 +5,6 @@ __all__ = ["CLAUSE_CASES"]
 
 from collections.abc import Callable
 import pathlib
-import shutil
 
 from process_cases import append
 from process_cases import CALCULATOR
@@ -149,22 +148,6 @@ def no_reason(folder: pathlib.Path, steps: list[Step]) -> str:
     return "PRC-9 DEV-1: no reason is given"
 
 
-def no_verdicts(folder: pathlib.Path, steps: list[Step]) -> str:
-    """PRC-5: no saved verdicts once start-up is over.
-
-    Args:
-        folder: Where to build.
-        steps: The planned history.
-
-    Returns:
-        The finding expected.
-    """
-    build(folder, steps)
-    shutil.rmtree(folder / "records" / "verdicts")
-    append(folder, LOG, STARTED)
-    return "PRC-5 store"
-
-
 CLAUSE_CASES: tuple[Callable[[pathlib.Path, list[Step]], str], ...] = (
     no_ticket,
     no_trace,
@@ -174,5 +157,4 @@ CLAUSE_CASES: tuple[Callable[[pathlib.Path, list[Step]], str], ...] = (
     no_inputs,
     early_comparison,
     no_reason,
-    no_verdicts,
 )

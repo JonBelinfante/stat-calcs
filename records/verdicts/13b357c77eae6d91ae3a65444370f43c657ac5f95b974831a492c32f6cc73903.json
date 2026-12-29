@@ -1,0 +1,234 @@
+{
+ "attempts": [
+  {
+   "agents": {
+    "validation": {
+     "answer": {
+      "earlier": [],
+      "findings": [
+       {
+        "failure": "Run judge.sh to a pass, which stages records/verdicts/<old digest>.json, then fix any file, stage it and run judge.sh again, as docs/HANDOVER.md says to after any content change. The new candidate still holds the old record. Its name matches no commit's digest, the pending one included, so PRC-5 reports '<old digest>.json is in the record folder for no commit'. check_process.py in hook mode then blocks in hook::run_checks before any agent runs. judge.py never removes the stale record and the documents do not say to unstage it, so correct work cannot be judged or committed. The scratch cases call judge.py directly and skip check_process.py, so they do not catch this.",
+        "file": "scripts/process_verdicts.py",
+        "line": 157,
+        "requirement": "AGT-5"
+       }
+      ],
+      "observations": [
+       "The new SPEC.md sentence lets an accepted failure about a past commit count as passed, which loosens the lifecycle guardrails. The documents say Jon applied it himself and will sign it after this commit; that cannot be confirmed from the tree.",
+       "The live figures in TRACE.md (AGT-2 to AGT-4, including the CLAUDE.md control runs) rest on live.json, which check_agents_live.py writes to an outside folder and which is not committed, so they cannot be checked from the repository.",
+       "commit-msg.sh runs verdict_check.py from the working tree, not from the checked-out candidate, so an unstaged edit changes what it enforces.",
+       "Verdict records hold free text from the agents and are scanned by the secret and other checks in later builds. It was not confirmed whether such text could trip them."
+      ],
+      "verdict": "fail"
+     },
+     "cost_usd": 0.4871547,
+     "errors": "",
+     "exit": 0,
+     "is_error": false,
+     "seconds": 40.6,
+     "subtype": "success",
+     "timed_out": false,
+     "turns": 10
+    },
+    "verification": {
+     "answer": {
+      "earlier": [],
+      "findings": [
+       {
+        "failure": "No check fails if the agents get editing or shell tools. `a_pass` in verdict_cases.py requires only `--safe-mode`, `--restricted` and `--no-session-persistence` (ISOLATION), and check_agents_live.py does not test tools. An implementer could change `--tools` to add Edit, Write or Bash, or drop it, and the build still passes, although TRACE.md says AGT-4 is Met with 'read and search tools only', citing the options given to the stand-in.",
+        "file": "scripts/judge_agent.py",
+        "line": 36,
+        "requirement": "AGT-4"
+       },
+       {
+        "failure": "The guard 'what is staged is not what the scripts checked' has no case. `Scratch.judge` always takes a fresh checkout of the current index, so deleting these two lines passes every test. The wrong behaviour would then get through: files staged while the build runs in judge.sh give a record named by the new content's digest, with scripts 'pass', although the scripts and agents saw the old content. pre-commit and commit-msg would accept that record.",
+        "file": "scripts/judge.py",
+        "line": 122,
+        "requirement": "AGT-5"
+       },
+       {
+        "failure": "Nothing tests that the agents run only after the scripts pass. test-hooks.sh only ever runs judge.sh on content that passes (`hook_cases::judge` requires success). If judge.sh ignored a failing `hook::run_checks`, every test would still pass, the agents would be called on broken work, and judge.py would save a record saying scripts 'pass'. TRACE.md marks TOK-5 Met on a case that only checks the prompt's content, and cites for AGT-1 a test of pre-commit, not of this ordering.",
+        "file": "scripts/judge.sh",
+        "line": 61,
+        "requirement": "TOK-5"
+       }
+      ],
+      "observations": [
+       "CITED_LINE in judge_prompt.py reads only the first line of `Requirements:`. If the list wraps onto a second line, the agents silently do not get the text of the IDs on it.",
+       "No case checks that the ticket block and departures reach the prompt (`ticket_text`). An empty result would pass the stand-in tests.",
+       "The 'its last attempt judged something else' check in verdict_record.py has no tamper case of its own.",
+       "No case covers a merge commit (MERGE_HEAD parents) in make_candidate or index_state.",
+       "PRC-5 now treats a missing record as a gap until AS-04a is Done, even when the record folder exists. TRACE.md records this, and the push hook still requires records."
+      ],
+      "verdict": "fail"
+     },
+     "cost_usd": 0.4381284,
+     "errors": "",
+     "exit": 0,
+     "is_error": false,
+     "seconds": 34.1,
+     "subtype": "success",
+     "timed_out": false,
+     "turns": 3
+    }
+   },
+   "cli": "2.1.358 (Claude Code)",
+   "digest": "94bede22e8e5b3ffa1b4457c79159c5d838d3ae4a8b1626bf23651a0404d138a",
+   "message_sha256": "8b89d7dfc4a5fa040f3ca1bee81a41867f27ca574256474a070e37609d1f943b",
+   "model": "claude-sonnet-5-6",
+   "started": "2026-12-29T13:34:55.462+00:00"
+  },
+  {
+   "agents": {
+    "validation": {
+     "answer": {
+      "earlier": [
+       {
+        "id": "validation-1-1",
+        "status": "resolved",
+        "why": "judge.sh now calls hook::drop_staged_records before making the candidate. It removes records that are staged as added and are not from a MERGE_HEAD parent, so an earlier run's record no longer reaches PRC-5 as a stray. The case hook_judge_cases::rejudged judges twice on changed content, requires exactly one staged record and then commits."
+       }
+      ],
+      "findings": [],
+      "observations": [
+       "`hook::drop_staged_records` (scripts/hook.sh:114) uses the pathspec `records/verdicts`, which Git reads relative to the current folder. If judge.sh is run from a subdirectory, a stale staged record is not dropped and PRC-5 blocks the run. The documented command runs from the root; `:/records/verdicts` would remove the dependency.",
+       "If someone runs `git commit` after changing content without re-running judge.sh, check_process reports the stale record as a stray before the clearer 'run scripts/judge.sh' message appears.",
+       "commit-msg.sh runs verdict_check.py from the working tree, not from the committed checkout. The push check covers this later.",
+       "The live planted-fault figures in TRACE.md, and Jon's run of SETUP.md step 8 (DEV-4), cannot be confirmed from files in the repository."
+      ],
+      "verdict": "pass"
+     },
+     "cost_usd": 0.42265759999999997,
+     "errors": "",
+     "exit": 0,
+     "is_error": false,
+     "seconds": 22.6,
+     "subtype": "success",
+     "timed_out": false,
+     "turns": 5
+    },
+    "verification": {
+     "answer": {
+      "earlier": [
+       {
+        "id": "verification-1-1",
+        "status": "resolved",
+        "why": "`confinement` in verdict_cases.py now requires the pairs `--tools Read,Grep,Glob` and `--permission-mode dontAsk` in the stand-in's arguments, so adding Edit or Bash, or dropping the option, fails `a_pass`."
+       },
+       {
+        "id": "verification-1-2",
+        "status": "resolved",
+        "why": "The `staged_meanwhile` case stages a change after the checkout and requires exit 2 with 'not what the scripts checked' and no record. Removing the guard would fail it."
+       },
+       {
+        "id": "verification-1-3",
+        "status": "resolved",
+        "why": "`hook_judge_cases::unchecked_not_judged` runs judge.sh on content that fails the stand-in build. It requires a failure and that the stand-in agent, which logs each run, was never run."
+       }
+      ],
+      "findings": [
+       {
+        "failure": "The PRC-5 case `other_message` does not test that PRC-5 compares the record with the commit's message. It changes only the top-level `message_sha256`, so `last_problems` (verdict_record.py:128) already fails the record because it differs from the last attempt's checksum. If `message=message_hash(...)` is dropped from `judge_commit` (process_verdicts.py:61), `expected.message` stays empty, the message check is skipped and every process and verdict case still passes. PRC-5 would then report a reworded commit, whose message no agent judged, as checked. The case needs the top-level and attempt checksums to agree with each other and differ from the commit's message, for example by rewording the commit or changing both.",
+        "file": "scripts/process_verdict_cases.py",
+        "line": 110,
+        "requirement": "GRD-10"
+       }
+      ],
+      "observations": [
+       "No case changes only the last attempt's digest or message, so the 'its last attempt judged something else' guard has no test of its own. Reaching it needs a hand-edited record.",
+       "No case makes a merge commit. The MERGE_HEAD handling in hook::make_candidate, index_state and hook::drop_staged_records, and the multi-parent digest, are untested. Errors in the first two would most likely block a commit rather than let one through.",
+       "The record's `version` and `parents` checks have no tamper case. The parents are also covered by the digest.",
+       "The confinement case checks `--tools` and `--permission-mode` and the presence of the isolation flags. It would not notice an added option that widens permissions, such as `--allowedTools`."
+      ],
+      "verdict": "fail"
+     },
+     "cost_usd": 0.42969579999999996,
+     "errors": "",
+     "exit": 0,
+     "is_error": false,
+     "seconds": 27.7,
+     "subtype": "success",
+     "timed_out": false,
+     "turns": 3
+    }
+   },
+   "cli": "2.1.358 (Claude Code)",
+   "digest": "8588627577c432d5da21251983a40833c80b6057f52ab058cc5bef6e8493ddb6",
+   "message_sha256": "8b89d7dfc4a5fa040f3ca1bee81a41867f27ca574256474a070e37609d1f943b",
+   "model": "claude-sonnet-5-6",
+   "started": "2026-12-29T15:48:46.690+00:00"
+  },
+  {
+   "agents": {
+    "validation": {
+     "answer": {
+      "earlier": [],
+      "findings": [],
+      "observations": [
+       "TRACE.md (AGT-2, AGT-3, AGT-4) gives live figures (3 of 3, 0 of 12, canary 3 of 3). scripts/check_agents_live.py writes them to a --out folder that is not committed, so the repository cannot show them (ART-11). Committing live.json would fix that. I did not re-run the live cases.",
+       "scripts/judge_prompt.py: CITED_LINE reads only the single line that starts with 'Requirements: '. If the list wraps onto a second line, the IDs there are not sent to the agents and nothing reports it (TOK-5).",
+       "scripts/commit-msg.sh and scripts/pre-commit.sh run from the working tree, and commit-msg runs verdict_check.py from there too, so unstaged edits to them change what is enforced until the check files are locked (AS-04a5).",
+       "Attempts are stored by parent commit (scripts/judge.py, attempts_file). If HEAD moves while a finding is open, the earlier attempts and open findings are not carried into the next record (AGT-7).",
+       "SPEC.md now says an accepted failure about a past commit counts as passed, while check_process.py --mode release still reports FAIL. This is recorded as DEV-31 and is the stricter behaviour. Jon's signature on the changed SPEC.md is still to come and could not be checked here."
+      ],
+      "verdict": "pass"
+     },
+     "cost_usd": 0.5075575999999999,
+     "errors": "",
+     "exit": 0,
+     "is_error": false,
+     "seconds": 62.2,
+     "subtype": "success",
+     "timed_out": false,
+     "turns": 7
+    },
+    "verification": {
+     "answer": {
+      "earlier": [
+       {
+        "id": "verification-2-1",
+        "status": "resolved",
+        "why": "`_reword` in scripts/process_verdict_cases.py now changes `message_sha256` in both the record and its last attempt, so the two agree and `last_problems` no longer rejects the record. Only the comparison with the commit's own message can fail it. If `message=message_hash(...)` were dropped from `judge_commit`, `expected.message` would be empty, the record would pass and the `other_message` case would fail."
+       }
+      ],
+      "findings": [],
+      "observations": [
+       "I judged this from the diff without running the cases or reading further files. The live-agent figures in TRACE.md are not reproducible from anything in the diff.",
+       "No case makes a merge commit. These could be wrong without any case failing: MERGE_HEAD parents in `index_state` and `hook::make_candidate`, and the rule in `hook::drop_staged_records` that keeps a merged parent's records.",
+       "`folder_problems` in scripts/verdict_check.py reports removals against the first parent only. A merge resolution that drops a record brought by the second parent would be accepted at commit time.",
+       "No tamper case changes only the last attempt's digest or message while the top-level fields stay correct, so the 'its last attempt judged something else' check in scripts/verdict_record.py could be removed without a case failing. No case changes only `version` or `parents` either.",
+       "The prompt case checks only the diff and the second cited requirement. An agent prompt that left out the ticket block, the departures or the open-findings wording, or that included the verdict records in the diff, would pass. The open finding ID is the exception: it is checked."
+      ],
+      "verdict": "pass"
+     },
+     "cost_usd": 0.406552,
+     "errors": "",
+     "exit": 0,
+     "is_error": false,
+     "seconds": 25.2,
+     "subtype": "success",
+     "timed_out": false,
+     "turns": 2
+    }
+   },
+   "cli": "2.1.358 (Claude Code)",
+   "digest": "13b357c77eae6d91ae3a65444370f43c657ac5f95b974831a492c32f6cc73903",
+   "message_sha256": "8b89d7dfc4a5fa040f3ca1bee81a41867f27ca574256474a070e37609d1f943b",
+   "model": "claude-sonnet-5-6",
+   "started": "2026-12-29T17:34:31.985+00:00"
+  }
+ ],
+ "digest": "13b357c77eae6d91ae3a65444370f43c657ac5f95b974831a492c32f6cc73903",
+ "message_sha256": "8b89d7dfc4a5fa040f3ca1bee81a41867f27ca574256474a070e37609d1f943b",
+ "parents": [
+  "5db1cd92510ca3874d77143739df0385d392597b"
+ ],
+ "rules": {
+  "docs/REVIEW-CHECKLIST.md": "9a968dcd177126942e2d3cd795a9004cfa294601",
+  "scripts/agents/answer.schema.json": "84e9ce62f7772f181032de6efb526797eb097258",
+  "scripts/agents/validation.md": "f6efa73c15b4088dc5e1475b0c9048ecc8a8b216",
+  "scripts/agents/verification.md": "584bcfaab5e46ecbe75dee6070a0a129e770cbef"
+ },
+ "scripts": "pass",
+ "version": 1
+}

@@ -1,7 +1,7 @@
 # python-kind: library
-"""PRC-5, PRC-6 and PRC-8: what each commit holds, and its history."""
+"""PRC-6 and PRC-8: what each commit holds, and its history."""
 
-__all__ = ["check_checked", "check_formed", "check_history"]
+__all__ = ["check_formed", "check_history", "message_problems"]
 
 import json
 import pathlib
@@ -21,7 +21,6 @@ MESSAGE_PARTS = (
     ("how it was verified", re.compile(r"^Verifi(?:ed|cation): ", re.M)),
 )
 REWRITES = ("force_push", "branch_deletion")
-VERDICTS = ("scripts", "validation", "verification")
 
 
 def message_problems(commit: Commit, known: set[str]) -> list[str]:
@@ -127,54 +126,6 @@ def check_formed(
         if problems:
             result.fail(commit.short(), "; ".join(problems))
     result.limits.append("whether the tests are the right ones is not judged")
-    return result
-
-
-def verdict_passes(path: pathlib.Path) -> bool:
-    """Read one saved verdict.
-
-    Args:
-        path: The record of a commit.
-
-    Returns:
-        True if the scripts and both agents passed.
-    """
-    if not path.is_file():
-        return False
-    record = json.loads(path.read_text(encoding="utf-8"))
-    return all(record.get(name) == "pass" for name in VERDICTS)
-
-
-def check_checked(
-    commits: list[Commit],
-    verdicts: pathlib.Path,
-    *,
-    pending: bool,
-    over: bool,
-) -> Result:
-    """PRC-5: every commit has passing scripts and both verdicts.
-
-    Args:
-        commits: The history, oldest first.
-        verdicts: The folder of records, one for each commit ID.
-        pending: Whether the newest commit is still being made.
-        over: Whether the start-up rule of BLD-6 has ended.
-
-    Returns:
-        The result.
-    """
-    result = Result("PRC-5")
-    if not verdicts.is_dir():
-        missing = "no script results or agent verdicts are saved"
-        if over:
-            result.fail("store", missing)
-        else:
-            result.gaps.append(f"{missing} (AS-04a2)")
-        return result
-    for commit in commits[:-1] if pending else commits:
-        if not verdict_passes(verdicts / f"{commit.full}.json"):
-            result.fail(commit.short(), "no passing results and verdicts")
-    result.limits.append("a saved record shows what was recorded (PRC-10)")
     return result
 
 

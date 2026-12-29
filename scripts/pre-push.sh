@@ -2,7 +2,7 @@
 # script-kind: executable
 # Purpose: Block a push unless the pushed commits pass every check, and never to main or a tag.
 # Usage: pre-push.sh [-h | --help]
-# Requires: cat git mktemp
+# Requires: cat git mktemp python3.13
 # Exit codes: 0 success, 1 failure, 2 usage or configuration error
 set -Eeuo pipefail
 
@@ -31,7 +31,8 @@ Usage: pre-push.sh [-h | --help]
 Git runs this before each push, with the refs on standard input. It refuses a
 push to main or a tag, a deletion and a push that is not a fast-forward. Then
 it runs scripts/build.sh, with every mutant, on the newest commit of each ref
-being pushed.
+being pushed, and requires a saved passing verdict from both agents for every
+commit not already on a remote. It does not call a model.
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
 USAGE
@@ -53,6 +54,27 @@ check_ref() {
   fi
 }
 
+# Require the agents' saved pass for each commit the push would add (AGT-5).
+require_verdicts() {
+  local local_sha="${1:?local commit required}"
+  local remote_sha="${2:?remote commit required}"
+  local tree="${3:?checkout required}"
+  local listing
+  local -a added=()
+  local -a range=("${local_sha}" --not --remotes)
+
+  log INFO "looking for verdicts up to ${local_sha}"
+  if [[ ! "${remote_sha}" =~ ${ZERO_PATTERN} ]]; then
+    range+=("${remote_sha}")
+  fi
+  listing="$(git rev-list "${range[@]}")"
+  if [[ -n "${listing}" ]]; then
+    mapfile -t added <<< "${listing}"
+  fi
+  python3.13 -E -s -B "${tree}/scripts/verdict_check.py" pushed --repo "${tree}" "${added[@]}" ||
+    die 1 'push refused: a commit has no saved passing verdict (AGT-5)'
+}
+
 # Read the refs Git gives, refuse any that may not be pushed, then check each commit.
 check_push() {
   local repository
@@ -60,20 +82,25 @@ check_push() {
   local sha
   local -a fields=()
   local -a commits=()
+  local -a remotes=()
   local folder
+  local index
 
   log INFO 'reading the refs to push'
   while IFS= read -r line; do
     read -r -a fields <<< "${line}"
     check_ref "${fields[1]}" "${fields[2]}" "${fields[3]}"
     commits+=("${fields[1]}")
+    remotes+=("${fields[3]}")
   done
   repository="$(git rev-parse --show-toplevel)"
   hook::unset_git_environment
-  for sha in "${commits[@]}"; do
+  for index in "${!commits[@]}"; do
+    sha="${commits[index]}"
     folder="$(mktemp -d "${TMPDIR%/}/hook.XXXXXX")"
     CLEANUP_PATHS+=("${folder}")
     hook::run_checks "${repository}" "${sha}" '' "${folder}"
+    require_verdicts "${sha}" "${remotes[index]}" "${folder}/stat-calcs"
   done
 }
 
@@ -101,7 +128,7 @@ main() {
   done
 
   (( $# == 0 )) || die 2 "unexpected argument: ${1} (try --help)"
-  require_commands cat git mktemp
+  require_commands cat git mktemp python3.13
 
   check_push
 }

@@ -26,7 +26,7 @@ Short state for the next ticket (TOK-1).
 
 ## After AS-10b
 
-- `scripts/verify-setup.sh` now imports `scripts/setup-checks.sh`; both are check files (SET-3). Jon still has to run `SETUP.md` step 8 himself (DEV-4). Agents never run it.
+- `scripts/verify-setup.sh` now imports `scripts/setup-checks.sh`; both are check files (SET-3). Jon ran `SETUP.md` step 8 on the split script on 29 December 2026 and it passed (DEV-4, closed). Agents never run it.
 - `SETUP.md` step 2 does not name the new file (DEV-15).
 
 ## After AS-11
@@ -42,15 +42,29 @@ Short state for the next ticket (TOK-1).
 
 ## After AS-04a1
 
-- AS-04a is three tickets (DEV-23). AS-04b waits for all of them. The commit of AS-04a2 adds the Done row of AS-04a1.
+- AS-04a was split into tickets (DEV-23, then DEV-29). AS-04b waits for all of them.
 - `scripts/check_process.py` judges PRC-1 to PRC-9 as PASS, FAIL or NOT CHECKABLE YET. The build runs only its planted breaches; both hooks run it on the real history after the build. `--mode release` passes only if all nine pass, and is for `verify-release.sh`.
 - A finding stops a commit unless a row of `DEVIATIONS.md` quotes its key in backticks. Once AS-04a is Done, the row must say that Jon accepted it (DEV-28).
-- A ticket that section 16 does not name goes in `config/tickets.json` with its DEV row. That file and the `process_*.py` scripts are check files, to be locked by AS-04a3.
-- AS-04a2: PRC-5 reads `records/verdicts/<full commit ID>.json`, each with `scripts`, `validation` and `verification` set to `pass`, or the folder given by `--verdicts`. No such record can be committed inside the commit it judges, so settle where they live. A missing folder is "not checkable" until AS-04a is Done and a failure after that, so the records must work before AS-04a3 closes.
+- A ticket that section 16 does not name goes in `config/tickets.json` with its DEV row. That file and the `process_*.py` scripts are check files, to be locked by AS-04a5.
 - AS-40a: the model's commit message needs the line `Model inputs: main, testdata/weather`, and comparisons go under `results/validation/` (PRC-7).
 - PRC-1 takes a document as written by its stage only when that stage's ticket commits it, and code as a calculator when a ticket from increment 1 on changes Rust.
 - PRC-8 needs GitHub's repository activity as JSON (`--activity`) to rule out a force push: `gh api 'repos/JonBelinfante/stat-calcs/activity?per_page=100'`. More than 100 entries need paging.
 - AS-04a1's Done time must be earlier than AS-04a2's In progress time, or PRC-3 fails.
+
+## After AS-04a2
+
+- AS-04a2 is the agents. Still to do: AS-04a3 (the BLD-6 run over earlier commits and the fixes), AS-04a4 (GRD-3 to GRD-8, GRD-13, GRD-14), AS-04a5 (the locked record, GRD-1, GRD-2, AGT-6, DEP-10). The commit of AS-04a3 adds the Done row of AS-04a2.
+- To commit: stage the work, write the message to a file, run `bash scripts/judge.sh --message FILE`, then `git commit -F FILE`. The judge builds the staged tree, runs both agents and stages `records/verdicts/<digest>.json`. Any change to the content, parents or message needs a new run. A fail is not run again on the same content; no verdict (timeout, budget, error, malformed answer) may be.
+- Run `bash scripts/install-hooks.sh` again in an older clone: it adds `commit-msg`, and `pre-commit` refuses to run without it.
+- The judge needs the Claude login in the user's home folder. It runs `~/.local/bin/claude` with a cap of 2.00 USD and 900 seconds for each agent (`scripts/judge_agent.py`).
+- Attempts are kept in `.git/stat-attempts`, by parent commit. A record is evidence, not proof: until AS-04a5 locks the record, the builder can change the scripts, and could write a record by hand.
+- The digest covers the tree without `records/verdicts`, and the parents. A merge commit made on GitHub has no record, so PRC-5 will fail on it once AS-04a is Done: settle that before the first merge.
+- AS-04a3: records for earlier commits cannot be added as things stand. `pre-commit` refuses any other file in `records/verdicts`, and `scripts/judge.py` judges only what is staged.
+- AS-04a3: a trial agent found, on commit 5db1cd9, that release mode ignores a ticket left Blocked, and that nothing plants a breach of PRC-2's go or no-go clause or of PRC-4's empty reason.
+- A push needs a saved passing verdict for every commit it adds (DEV-30). A commit made without the hooks, such as by cherry-pick or a merge made on GitHub and merged back, has none and is refused.
+- The commit of AS-04a2 carries a change to `SPEC.md` that Jon applied himself (ART-12) and signs after the commit: the push rule of AGT-5, and a drafted sentence that an accepted failure about a past commit counts as passed. That sentence is not built: `check_process.py --mode release` still reports FAIL (DEV-31).
+- A fail is bound to the content, not the message. A finding about the message alone still needs a change to the content before the judge runs again.
+- `python3.13 scripts/check_agents_live.py --out FOLDER` plants faults and calls the models. It is not part of the build. Run it after changing a prompt, the schema or the options.
 
 ## Proofs
 
@@ -66,11 +80,11 @@ Short state for the next ticket (TOK-1).
 
 ## Hooks and the command guard
 
-- Run `bash scripts/install-hooks.sh` once in a clone. It writes two small hooks under `.git/stat-hooks` and sets `core.hooksPath` to that folder. They run `scripts/pre-commit.sh` and `scripts/pre-push.sh`.
+- Run `bash scripts/install-hooks.sh` once in a clone. It writes three small hooks under `.git/stat-hooks` and sets `core.hooksPath` to that folder. They run `scripts/pre-commit.sh`, `scripts/commit-msg.sh` and `scripts/pre-push.sh`.
 - Both check out the commit itself into a temporary folder and run `scripts/build.sh` there, so unstaged and untracked files are not counted. A commit tests the changed mutants; a push tests them all, on the newest commit of each ref.
-- The push hook refuses `main`, tags, deletions and anything but a fast-forward. The commit hook refuses commits on `main`.
+- The push hook refuses `main`, tags, deletions and anything but a fast-forward, and a commit with no saved verdict. The commit hook refuses commits on `main`.
 - A push keeps its connection open while the full build runs. A slow build could make GitHub close it.
-- After the build, both hooks run `scripts/check_process.py`. AS-04a2 adds the two agents where `scripts/hook.sh` says so.
+- After the build, both hooks run `scripts/check_process.py`. `pre-commit` then requires the agents' record of what is staged, and `commit-msg` requires the message it judged.
 - `.claude/settings.json` denies some commands, and runs `scripts/guard_command.py` before each one. It matches words: it is a barrier, not proof (BLD-7). A script file, another program or an edit of the settings could get past it.
 
 ## What Jon must do
@@ -104,7 +118,7 @@ One command checks everything that exists so far, and stops at the first failure
 bash scripts/build.sh
 ```
 
-Its steps are the set-up check, standards, secrets, guard, hooks, process, dependencies, complexity, format, lint, build, test, coverage, mutants, proofs and docs, each a script or command named in `scripts/build.sh`. Lines starting `note` say what a check had nothing to look at. Full logs are in `target/build-logs`. It needs the network to fetch the advisory database.
+Its steps are the set-up check, standards, secrets, guard, verdicts, hooks, process, dependencies, complexity, format, lint, build, test, coverage, mutants, proofs and docs, each a script or command named in `scripts/build.sh`. Lines starting `note` say what a check had nothing to look at. Full logs are in `target/build-logs`. It needs the network to fetch the advisory database.
 
 It tests every mutant, as a push must. For a commit, test only the changed code:
 

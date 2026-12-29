@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "findings", "observations", "earlier"],
+  "properties": {
+    "verdict": {"enum": ["pass", "fail"]},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requirement", "file", "line", "failure"],
+        "properties": {
+          "requirement": {"type": "string", "minLength": 4},
+          "file": {"type": "string", "minLength": 1},
+          "line": {"type": "integer", "minimum": 1},
+          "failure": {"type": "string", "minLength": 20}
+        }
+      }
+    },
+    "observations": {"type": "array", "items": {"type": "string"}},
+    "earlier": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "why"],
+        "properties": {
+          "id": {"type": "string"},
+          "status": {"enum": ["resolved", "open"]},
+          "why": {"type": "string"}
+        }
+      }
+    }
+  }
+}

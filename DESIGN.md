@@ -191,6 +191,8 @@ The Mac was not idle: the one-minute load average was 5 before the run and 6 aft
 
 The budget is an estimate: VOL-03 allows 5 seconds for 1,000 requests, and with about 6 usable workers that is roughly 30 ms of worker time each, for decoding, hashing, conversion, both sorts and every calculator. The sorts take about 15 ms of it on random input. Nothing else has been measured, so **whether VOL-03 can be met is not known**. Sustained load and heat (PERF-2) were not tested.
 
+Jon decided on 29 December 2026 that sorting speed is critical but is not to be optimised early. The proven merge sort stays. A rough timing is taken at AS-19, and a timing of a whole request in its own ticket after AS-26. The sort changes only if a timing misses.
+
 If the sort must be faster, the scratch trials, which time **one** random array on one thread, give the order of the choices:
 
 | Sort | Time | Proof |

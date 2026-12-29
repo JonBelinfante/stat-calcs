@@ -3,6 +3,7 @@
 
 __all__ = [
     "STARTED",
+    "passing_record",
     "Step",
     "baseline",
     "build",
@@ -17,6 +18,12 @@ import pathlib
 
 from process_base import history
 from process_base import run_git
+from verdict_digest import digest_of
+from verdict_digest import entries
+from verdict_digest import message_hash
+from verdict_digest import record_path
+from verdict_digest import REQUIRED_RULES
+from verdict_digest import rules_of
 
 NOTHING = "nothing"
 MODEL_TICKET = "AS-40a"
@@ -183,6 +190,36 @@ def commit_all(folder: pathlib.Path, message: str) -> None:
             raise RuntimeError(failed)
 
 
+def passing_record(folder: pathlib.Path, commit: str) -> str:
+    """Save a record that the checks accept for one commit.
+
+    Args:
+        folder: The repository.
+        commit: The commit.
+
+    Returns:
+        The record's path within it.
+    """
+    command = ("log", "-1", "--format=%P%x00%B", commit)
+    head, message = run_git(folder, *command)[1].split("\0", 1)
+    above = head.split()
+    files = entries(folder, commit)
+    name = digest_of(files, above)
+    checksum = message_hash(folder, message)
+    answer = {"verdict": "pass", "findings": [], "observations": []}
+    answer["earlier"] = []
+    run = {"exit": 0, "timed_out": False, "is_error": False}
+    run["answer"] = answer
+    attempt = {"digest": name, "message_sha256": checksum}
+    attempt["agents"] = {"validation": run, "verification": run}
+    record = {"version": 1, "digest": name, "parents": above}
+    record |= {"message_sha256": checksum, "scripts": "pass"}
+    record["rules"] = rules_of(files, set(REQUIRED_RULES))
+    record["attempts"] = [attempt]
+    write(folder, record_path(name), json.dumps(record))
+    return record_path(name)
+
+
 def build(folder: pathlib.Path, steps: list[Step]) -> None:
     """Make the repository, its records and a verdict for each commit.
 
@@ -200,6 +237,8 @@ def build(folder: pathlib.Path, steps: list[Step]) -> None:
         json.dumps({"added": {}, "split": {}}),
     )
     write(folder, ".gitignore", "records/\n")
+    for path in REQUIRED_RULES:
+        write(folder, path, "planted\n")
     for number, step in enumerate(steps, start=1):
         for path, text in step.files.items():
             write(folder, path, text)
@@ -207,8 +246,6 @@ def build(folder: pathlib.Path, steps: list[Step]) -> None:
             write(folder, "TRACE.md", f"{number}\n")
         write(folder, "docs/TICKET-LOG.md", log_text(steps[:number]))
         commit_all(folder, step.message)
-    passed = dict.fromkeys(("scripts", "validation", "verification"), "pass")
     for commit in history(folder):
-        name = f"records/verdicts/{commit.full}.json"
-        write(folder, name, json.dumps(passed))
+        passing_record(folder, commit.full)
     write(folder, "records/activity.json", "[]")

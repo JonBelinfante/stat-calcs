@@ -196,6 +196,21 @@ breaches::process() {
   scratch::expect "${work}" fail 'PRC-9 DEV-1 was not caught'
 }
 
+# GRD-10: a verdict record check that accepts anything fails the build.
+breaches::verdicts() {
+  local work="${1:?directory required}"
+  local project="${2:?repository required}"
+  local file="${work}/copy/scripts/verdict_record.py"
+  local text
+  local held='return field_problems(record, expected) + attempt_problems(record)'
+
+  log INFO 'weakening the verdict record check'
+  scratch::copy "${work}" "${project}"
+  text="$(< "${file}")"
+  printf '%s\n' "${text/"${held}"/return []}" > "${file}"
+  scratch::expect "${work}" fail 'build stopped at step verdicts'
+}
+
 # Run every gate scenario.
 breaches::all() {
   local work="${1:?directory required}"
@@ -209,5 +224,6 @@ breaches::all() {
   breaches::dependencies "${work}" "${project}"
   breaches::secrets "${work}" "${project}"
   breaches::process "${work}" "${project}"
+  breaches::verdicts "${work}" "${project}"
   proof_breaches::all "${work}" "${project}"
 }

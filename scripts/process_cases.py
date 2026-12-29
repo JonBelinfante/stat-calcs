@@ -147,24 +147,6 @@ def skipped_state(folder: pathlib.Path, steps: list[Step]) -> str:
     return "PRC-4 AS-05@"
 
 
-def failed_verdict(folder: pathlib.Path, steps: list[Step]) -> str:
-    """PRC-5: the verification agent did not pass.
-
-    Args:
-        folder: Where to build.
-        steps: The planned history.
-
-    Returns:
-        The finding expected.
-    """
-    build(folder, steps)
-    commit = history(folder)[0]
-    record = {"scripts": "pass", "validation": "pass", "verification": "no"}
-    target = folder / "records" / "verdicts" / f"{commit.full}.json"
-    target.write_text(json.dumps(record), encoding=ENCODING)
-    return f"PRC-5 {commit.short()}"
-
-
 def no_requirements(folder: pathlib.Path, steps: list[Step]) -> str:
     """PRC-6: a message with no requirement ID.
 
@@ -286,7 +268,6 @@ CASES: tuple[Callable[[pathlib.Path, list[Step]], str], ...] = (
     early_feature,
     early_start,
     skipped_state,
-    failed_verdict,
     no_requirements,
     too_long,
     second_commit,

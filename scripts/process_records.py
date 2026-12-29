@@ -31,7 +31,13 @@ ACCEPTED = re.compile(
     re.VERBOSE,
 )
 STARTUP = "AS-04a"
-STARTUP_PARTS = ("AS-04a1", "AS-04a2", "AS-04a3")
+STARTUP_PARTS = (
+    "AS-04a1",
+    "AS-04a2",
+    "AS-04a3",
+    "AS-04a4",
+    "AS-04a5",
+)
 DONE = "Done"
 IN_PROGRESS = "In progress"
 

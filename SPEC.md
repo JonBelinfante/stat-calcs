@@ -550,7 +550,7 @@ Response: service result, then translator, then protobuf DTO.
 - **AGT-2** A validation agent checks that the work meets the requirement IDs it claims and breaks no article of the constitution, and that nothing required is missing.
 - **AGT-3** A verification agent checks that tests would fail if the behaviour were wrong, that each theorem states its requirement, and that there is no `sorry`, added axiom or unexplained exclusion.
 - **AGT-4** Both run in fresh contexts, separate from the agent that wrote the work, and report findings without editing it.
-- **AGT-5** Hooks run the scripts and both agents before each commit, and the full set again before a push. Any open finding blocks it.
+- **AGT-5** Hooks run the scripts and both agents before each commit. Before a push, the scripts run again in full, and every commit being pushed must have a saved passing verdict from both agents. Any open finding blocks it.
 - **AGT-6** After AS-04a, Jon approves the locked record once, by confirming a plain list of the thresholds and checks; no code review. The builder cannot then change check scripts, thresholds, hooks or agent instructions, and the build fails on any difference from the record. A change needs Jon's approval again. The record is `config/locked.sha256`, in `shasum` format, listing `CONSTITUTION.md`, `SPEC.md`, `config/allowed_signers` and every check file.
 - **AGT-7** Each agent's verdict, findings and fixes are saved with the commit, as evidence for `REPORT.md`.
 - **AGT-8** The final review is a fresh Claude session covering the whole pull request, commit by commit. It runs as a required GitHub check.
@@ -841,7 +841,7 @@ A script decides each of these, and a failure blocks the merge. No agent can ove
 
 ### Lifecycle guardrails
 
-These show the product was built the right way. A script decides each from Git history, issue records and saved verdicts, and a failure blocks the merge.
+These show the product was built the right way. A script decides each from Git history, issue records and saved verdicts, and a failure blocks the merge. A failure about a past commit or record, which cannot be corrected without rewriting history (TRK-6), counts as passed once `DEVIATIONS.md` records it by its exact key with Jon's acceptance. That is not a waived check (GRD-5), and `REPORT.md` lists each one.
 
 | ID | Guardrail | Passes only when |
 | --- | --- | --- |

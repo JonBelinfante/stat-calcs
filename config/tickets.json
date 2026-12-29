@@ -9,8 +9,8 @@
   },
   "split": {
     "AS-04a": {
-      "parts": ["AS-04a1", "AS-04a2", "AS-04a3"],
-      "departure": "DEV-23"
+      "parts": ["AS-04a1", "AS-04a2", "AS-04a3", "AS-04a4", "AS-04a5"],
+      "departure": "DEV-29"
     }
   }
 }

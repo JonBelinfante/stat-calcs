@@ -24,27 +24,31 @@ usage() {
   cat <<'USAGE'
 Usage: install-hooks.sh [-h | --help]
 
-Write a pre-commit and a pre-push hook under .git that run scripts/pre-commit.sh
-and scripts/pre-push.sh, and set core.hooksPath of this clone to their folder.
+Write pre-commit, commit-msg and pre-push hooks under .git that run the script
+of the same name in scripts, and set core.hooksPath of this clone to their folder.
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error
 USAGE
 }
 
-# Write the two hooks and point Git at them.
+# Write the hooks and point Git at them.
 install_hooks() {
   local name
   local common
   local folder
+  local words
 
   log INFO 'installing the hooks'
   common="$(git -C "${PROJECT_DIR}" rev-parse --path-format=absolute --git-common-dir)"
   folder="${common}/stat-hooks"
   mkdir -p "${folder}"
-  for name in pre-commit pre-push; do
-    # The hook Git runs only hands over to the committed script of the same name.
+  for name in pre-commit commit-msg pre-push; do
+    # The hook Git runs only hands over to the committed script of the same name. Only
+    # commit-msg passes on what Git gives it: the file holding the message.
+    words=''
+    [[ "${name}" != 'commit-msg' ]] || words=' --message "$@"'
     printf '%s\n' '#!/bin/sh' \
-      "exec bash \"\$(git rev-parse --show-toplevel)/scripts/${name}.sh\"" \
+      "exec bash \"\$(git rev-parse --show-toplevel)/scripts/${name}.sh\"${words}" \
       > "${folder}/${name}"
     chmod +x "${folder}/${name}"
   done

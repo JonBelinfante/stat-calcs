@@ -15,6 +15,7 @@ Exit codes:
 """
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import pathlib
 import subprocess
@@ -28,10 +29,12 @@ from process_fixtures import commit_all
 from process_fixtures import baseline
 from process_fixtures import build
 from process_fixtures import STARTED
+from process_verdict_cases import RECORD_CASES
 
 EXIT_OK = 0
 EXIT_WRONG = 1
 TIMEOUT_SECONDS = 120
+WORKERS = 8
 CHECKER = pathlib.Path(__file__).resolve().parent / "check_process.py"
 HOOK_MODE = "hook"
 ROW = "| DEV-1 | x | `{key}` | why | {decision} |\n"
@@ -113,8 +116,30 @@ def clean_case(work: pathlib.Path) -> list[str]:
     return []
 
 
+def breach_case(
+    work: pathlib.Path, plant: Callable[..., str]
+) -> tuple[str, str]:
+    """Require one planted breach to be found and to block.
+
+    Args:
+        work: A scratch folder.
+        plant: The breach.
+
+    Returns:
+        The line to show, and what went wrong or nothing.
+    """
+    folder = work / plant.__name__
+    key = plant(folder, baseline())
+    status, output = run_checker(folder, HOOK_MODE)
+    if status != EXIT_WRONG or f"BLOCK {key}" not in output:
+        return "", f"{key} was not caught:\n{output}"
+    return f"ok    {key.split()[0]}: {plant.__name__}", ""
+
+
 def breach_cases(work: pathlib.Path) -> list[str]:
     """Require each planted breach to be found and to block.
+
+    Each has a repository of its own, so they run side by side.
 
     Args:
         work: A scratch folder.
@@ -122,16 +147,13 @@ def breach_cases(work: pathlib.Path) -> list[str]:
     Returns:
         What went wrong.
     """
-    wrong = []
-    for plant in CASES + CLAUSE_CASES:
-        folder = work / plant.__name__
-        key = plant(folder, baseline())
-        status, output = run_checker(folder, HOOK_MODE)
-        if status != EXIT_WRONG or f"BLOCK {key}" not in output:
-            wrong.append(f"{key} was not caught:\n{output}")
-        else:
-            print(f"ok    {key.split()[0]}: {plant.__name__}")
-    return wrong
+    plants = CASES + CLAUSE_CASES + RECORD_CASES
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        found = list(pool.map(breach_case, [work] * len(plants), plants))
+    for line, _ in found:
+        if line:
+            print(line)
+    return [wrong for _, wrong in found if wrong]
 
 
 def recorded_cases(
