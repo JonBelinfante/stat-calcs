@@ -300,3 +300,75 @@ One largest valid request (1,600,020 bytes) at a time, 200 of them after one war
 | Client: whole exchange, with a new connection | 6.45 (7.27) | 6.84 (7.13) |
 
 The Mac was not idle: the one-minute load average was about 3, and client and server shared it. Nothing else in a request was measured: no TLS, hashing, validation, conversion or calculation, although the whole exchange includes the trial's own hash of the decoded values. The server's read time starts after the headers, when some of the body may already have arrived. Concurrency, TLS, timeouts and memory under load were not tested.
+
+### AS-11b: weather data
+
+**The data exists and has no gaps. Using it as the specification says needs decisions from Jon (DEV-18 to DEV-21).** Run on 29 December 2026, from about 00:59 to 01:01 UTC. No key, account or sign-up was used. No data or script is committed; the samples are temporary and AS-11a downloads them again.
+
+#### What was downloaded
+
+| Source | Request | SHA-256 of what was received |
+| --- | --- | --- |
+| Open-Meteo, London N2 | <https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=51.59&longitude=-0.17&start_date=2024-01-01&end_date=2025-12-31&hourly=temperature_2m&models=ukmo_uk_deterministic_2km&timezone=UTC> | `6ee6db72062ec1277044a1be911324ea64cd10199ac4dfe20460602cfb4c0491` |
+| The same with `&elevation=nan` | as above | `a6e9578efc457f83f3255dd6d9240aba0ee9d493660c2bafe28a2ba18d7ec23f` |
+| Meteostat, station 03772 | <https://data.meteostat.net/hourly/2024/03772.csv.gz> | `1342f5afdaae000aec233dee69ed38226e178cdccee427f70f9d2c770fa2790c` |
+| Meteostat, station 03772 | <https://data.meteostat.net/hourly/2025/03772.csv.gz> | `4fc697dceab438a45e9ac08eb7131d33ce2db1b9ee3bd3013b3a021dba115eff` |
+| Meteostat station record | <https://raw.githubusercontent.com/meteostat/weather-stations/master/stations/03772.json> | `5679b2058346f12e26831d85eb211f985fc8f7153d5c7827eafae8cfc3275265` |
+
+The Open-Meteo hashes cover a field that changes from run to run (`generationtime_ms`), so a new download will not match them.
+
+Both years were downloaded whole rather than sampled, because each source takes only one or two small requests. The latitude and longitude for N2 are the builder's choice and were not checked against a postcode source (DEV-20). Open-Meteo answered for the point 51.584, -0.1559143. Station 03772 is named "London Heathrow Airport" (ICAO `EGLL`).
+
+#### Coverage, gaps and decimal places
+
+The N2 columns are the default, elevation-adjusted download.
+
+| Measure | N2 2024 | N2 2025 | Heathrow 2024 | Heathrow 2025 |
+| --- | --- | --- | --- | --- |
+| Hours, expected and found | 8,784 | 8,760 | 8,784 | 8,760 |
+| Missing or empty | 0 | 0 | 0 | 0 |
+| Decimal places, every value | 1 | 1 | 1 | 1 |
+| Lowest and highest, °C | -4.4, 32.2 | -4.1, 33.4 | not measured | not measured |
+| Values written `-0.0` | 2 | 11 | not counted | not counted |
+
+- Every date has 24 hours in both years, and no N2 day is constant. So the showcase has all 365 comparisons of WX-2, with no date left out under WX-3.
+- The download with `elevation=nan` also has no missing hour, one decimal place throughout, no constant day and no `-0.0`. It ranges from -4.3 to 32.4 °C in 2024 and from -4.0 to 33.6 °C in 2025.
+- The scale of WX-4 is 1 for this download. AS-11a must still read the values as text and check it.
+- `-0.0` occurs. As a scaled integer it is 0, so AS-11a and later tickets must not treat the sign of the text as meaningful.
+
+#### Elevation adjustment
+
+By default Open-Meteo adjusts the temperature from the model's grid cell to the height of the point, taken from a 90 m elevation model (94 m here). Its forecast documentation, <https://open-meteo.com/en/docs>, says: "If &elevation=nan is specified, downscaling will be disabled". With it disabled the reported height was 76 m, and every one of the 17,544 hours differed: the default was 0.1 or 0.2 °C lower. So the default values are not the raw UKV output (DEV-20).
+
+#### Heathrow source
+
+Each Meteostat value names its provider. Its page says the yearly files include "model data as substitute for missing observations".
+
+| `temp_source` | Hours 2024 | Hours 2025 |
+| --- | --- | --- |
+| `isd_lite` (NOAA) | 8,397 | 5,629 |
+| `dwd_poi` (DWD) | 381 | 3,125 |
+| `metar` | 6 | 5 |
+| `dwd_mosmix` (a forecast model) | 0 | 1 (12 March 21:00) |
+
+AS-40b, which owns WX-7, must leave out `dwd_mosmix` hours, so that a model is not compared with a model (DEV-21). The `metar` values seen were whole degrees written with `.0`, so one decimal place in the text does not mean 0.1 °C precision for them. That `dwd_poi` values are station observations was not checked against DWD's own documentation.
+
+A first look, not the comparison of WX-7: on the 15th of January, April, July and October (96 hours each year), the N2 estimate minus the Heathrow value averaged -0.54 °C in 2024 and -0.55 °C in 2025, with a largest difference of 3.8 °C and 2.6 °C. N2 and Heathrow are different places, so this is not a measure of the model's error alone.
+
+#### Terms
+
+The quotations were copied from the pages' text on 29 December 2026.
+
+- **Open-Meteo**, <https://open-meteo.com/en/terms>: "You may only use the free API services for non-commercial purposes." The limit is under 10,000 calls a day, and "Undisclosed research at commercial entities" is given as commercial use. <https://open-meteo.com/en/pricing>: "Use the free tier for evaluation and prototyping." The terms say that using the free API agrees to them (DEV-19).
+- **Licence of this data**, <https://open-meteo.com/en/docs/ukmo-api>: "UK Met Office data is provided under the CC BY-SA 4.0 licence. Therefore, any derived products from this data should also be redistributed under the same or a compatible licence. Typically, Open-Meteo provides data under CC BY 4.0." <https://registry.opendata.aws/met-office-uk-deterministic/> also gives CC BY-SA for the Met Office's own UKV data. Open-Meteo's general licence page, <https://open-meteo.com/en/licence>, says "API data are offered under Attribution 4.0 International (CC BY 4.0)", and the same page lists the source "UK Met Office (CC-BY-SA Licence)". This differs from WX-8 (DEV-18).
+- **Attribution**, <https://open-meteo.com/en/licence>: "You must give appropriate credit, provide a link to the licence, and indicate if changes were made." and "You must include a link next to any location Open-Meteo data are displayed".
+- **Meteostat**, <https://meteostat.net/docs/license>: "This data is published under the terms of the Creative Commons Attribution 4.0 International (CC BY 4.0) license." and "You must give credit to Meteostat and its meteorological data providers." <https://meteostat.net/docs/terms>: "By accessing or using the services, you signify your agreement to these terms." No restriction on this use was found, so WX-7 keeps Meteostat. The terms of NOAA, DWD and the METAR providers were not read.
+
+#### MIDAS Open, the fallback of WX-7
+
+Not needed, and no data file was downloaded. Version 202607 lists Heathrow (station 00708) with files up to 2025 (<https://data.ceda.ac.uk/badc/ukmo-midas-open/data/uk-hourly-weather-obs/>), under the Open Government Licence v3. A request for a data file's headers was redirected to a login, so using it would need Jon to register a CEDA account.
+
+#### Not checked
+
+- Whether Open-Meteo's archive returns the same values on a later day. WX-8 and DAT-2 rest on the saved copy.
+- Any value against a second copy of the UKV data.

@@ -36,3 +36,7 @@ Each change of ticket state. Times are UTC.
 | AS-11 | To do | In progress | 2026-12-29T00:49:40.000Z | Work started | Time approximate. |
 | AS-11 | In progress | Checking | 2026-12-29T00:53:11.000Z | Checks started | |
 | AS-11 | Checking | Done | 2026-12-29T00:53:11.000Z | `QUERY` works through `axum`; recorded in `DESIGN.md`. The licence check fails for that tree (DEV-16) | 1 attempt. Trial code is not committed. |
+| AS-11 | Done | Done | 2026-12-29T01:01:00.000Z | Pushed | Note only, no state change. Commit 6489caa. Time recorded, not observed. |
+| AS-11b | To do | In progress | 2026-12-29T00:58:00.000Z | Work started | Time approximate. |
+| AS-11b | In progress | Checking | 2026-12-29T01:04:00.000Z | Findings recorded | Time approximate. |
+| AS-11b | Checking | Blocked | 2026-12-29T01:04:00.000Z | Jon must decide the data licence (DEV-18) and confirm the free API's terms fit (DEV-19); DEV-20 and DEV-21 also await him | The data has no gaps and the Heathrow source is usable. 1 attempt. |

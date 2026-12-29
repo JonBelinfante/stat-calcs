@@ -34,6 +34,12 @@ Short state for the next ticket (TOK-1).
 - `QUERY` works through `axum`, but only with `any` and a method test. `DESIGN.md` lists what AS-17 needs, including lost early refusals and the default body limit.
 - AS-17 is held by DEV-16: `cargo deny` fails the `axum` tree on two licences.
 
+## After AS-11b
+
+- The weather data for 2024 and 2025 has no gaps and one decimal place. `DESIGN.md` has the request URLs and findings.
+- AS-11b is Blocked on Jon. Do not start AS-11a or commit weather data until DEV-18 (CC BY-SA), DEV-19 (non-commercial terms) and DEV-20 (coordinates, elevation adjustment) are decided.
+- AS-40b must leave out model-filled Heathrow hours (DEV-21).
+
 ## Proofs
 
 - `scripts/check-proofs.sh` translates the core, compares it with `proofs/StatsCore/Translated.lean`, builds the proofs and audits them. `DESIGN.md` says how and why.
