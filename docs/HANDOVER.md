@@ -116,5 +116,7 @@ It is not a step of the build, because it runs the build itself. The gate scenar
 - Tool versions are compared exactly. An update to any tool, including Claude Code's own automatic update, stops the build until Jon approves and the new version is recorded.
 - A Homebrew Rust is installed too. The build uses the pinned `rustup` toolchain whatever `PATH` says; a `cargo` command typed by hand may not.
 - BLD-1, SET-3 and DEP-7 are only partly met; see `TRACE.md`.
-- DEV-1 in `DEVIATIONS.md` is decided. DEV-2 to DEV-13 await Jon.
+- `DEVIATIONS.md` marks each entry Pending until Jon decides it.
+- The tool check compares the version of git. A terminal that uses Xcode's git fails it; `export DEVELOPER_DIR=/Library/Developer/CommandLineTools` selects the recorded one.
+- The newest `spec-approved` tag is the approval in force. `spec-approved-3` signs the text before the changes of 29 December 2026; `spec-approved-4` signs them.
 - `deny.toml` allows MIT and Apache-2.0 only; a later dependency under another licence needs a stated reason. The licence files (OSS-1) and `CITATION.cff` (OSS-6) do not exist yet.

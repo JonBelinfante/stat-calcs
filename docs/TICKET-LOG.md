@@ -40,3 +40,4 @@ Each change of ticket state. Times are UTC.
 | AS-11b | To do | In progress | 2026-12-29T00:58:00.000Z | Work started | Time approximate. |
 | AS-11b | In progress | Checking | 2026-12-29T01:04:00.000Z | Findings recorded | Time approximate. |
 | AS-11b | Checking | Blocked | 2026-12-29T01:04:00.000Z | Jon must decide the data licence (DEV-18) and confirm the free API's terms fit (DEV-19); DEV-20 and DEV-21 also await him | The data has no gaps and the Heathrow source is usable. 1 attempt. |
+| AS-11b | Blocked | Blocked | 2026-12-29T08:42:52.000Z | Jon signed new wording (`spec-approved-4`), settling DEV-18 and DEV-20; DEV-19 and DEV-21 still await him | Note only, no state change. `spec-approved-3` also verifies but signs the wording before the change, because the commit failed; the newest tag counts. |
